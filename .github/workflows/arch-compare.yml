@@ -429,19 +429,27 @@ jobs:
             echo "### Full search, $(nproc) threads"
             echo '```'
             {
+            # The code under test brings its own bin/compare-blastp.sh, and a commit from before a system was named
+            # does not know that name: it prints its usage and exits, measuring nothing. The reruns of old commits
+            # are exactly that case, so ask the script what it accepts instead of assuming this workflow's set.
+            accepts() {
+              local u
+              u=$(sed -n 's/.*usage:.*\[\(.*\)\]\.\.\..*/\1/p' bin/compare-blastp.sh | head -1)
+              [[ "|$u|" == *"|$1|"* ]]
+            }
             systems=(blast jvm)
             # almostblastp from the same jar, where the code has it.
-            if [ "$ALMOSTBLASTP" = true ] && unzip -l target/blastp4j-*[0-9T].jar 2>/dev/null | grep -q 'cli/AlmostBlastp.class'; then
+            if [ "$ALMOSTBLASTP" = true ] && accepts almost && unzip -l target/blastp4j-*[0-9T].jar 2>/dev/null | grep -q 'cli/AlmostBlastp.class'; then
               systems+=(almost)
             fi
             # blastp -task blastp-fast and fastblastp, compared with each other, where the code has fastblastp.
-            if [ "$FASTBLASTP" = true ] && unzip -l target/blastp4j-*[0-9T].jar 2>/dev/null | grep -q 'cli/FastBlastp.class'; then
+            if [ "$FASTBLASTP" = true ] && accepts fast && accepts blastfast && unzip -l target/blastp4j-*[0-9T].jar 2>/dev/null | grep -q 'cli/FastBlastp.class'; then
               systems+=(blastfast fast)
             fi
             if [ -d ../reference ]; then
               systems+=(ref)
               # The reference's fastblastp too, where it has one and fastblastp runs.
-              if [[ " ${systems[*]} " == *" fast "* ]] && unzip -l ../reference/target/blastp4j-*[0-9T].jar 2>/dev/null | grep -q 'cli/FastBlastp.class'; then
+              if [[ " ${systems[*]} " == *" fast "* ]] && accepts fastref && unzip -l ../reference/target/blastp4j-*[0-9T].jar 2>/dev/null | grep -q 'cli/FastBlastp.class'; then
                 systems+=(fastref)
               fi
               export REF_JAR="$(ls "$PWD"/../reference/target/blastp4j-*.jar | grep -v -e sources -e javadoc | head -1)"
@@ -450,10 +458,14 @@ jobs:
             fi
             QUERY=../data/queries.fasta FAST_QUERY=../data/fast-queries.fasta DB=../data/blastdb/sprot THREADS="$(nproc)" \
               ROUNDS="$ROUNDS" BASELINE_ROUNDS="$BASELINE_ROUNDS" DIAGNOSTICS="$DIAGNOSTICS" OUT=target/compare \
-              ASYNC_PROFILER="$(cd .. && pwd)/async-profiler/lib/libasyncProfiler.so" bin/compare-blastp.sh "${systems[@]}"
+              ASYNC_PROFILER="$(cd .. && pwd)/async-profiler/lib/libasyncProfiler.so" bin/compare-blastp.sh "${systems[@]}" \
+              || echo "compare-blastp.sh exited $?" >"$RUNNER_TEMP/compare.failed"
             } | tee "$REPORT/full-search.txt"
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY" "$REPORT/report.md"
+          # The search runs inside a pipeline into tee, whose status is the step's, so without this a failed search is
+          # a green job that measured nothing -- which is how the rerun of f8ba9e9 came back in fifty seconds.
+          if [ -e "$RUNNER_TEMP/compare.failed" ]; then cat "$RUNNER_TEMP/compare.failed"; exit 1; fi
           cp target/compare/*-profile.html target/compare/*-machcode.txt target/compare/*-events.txt "$REPORT/" 2>/dev/null || true
 
       - uses: actions/upload-artifact@v7
