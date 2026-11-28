@@ -65,6 +65,14 @@ public final class WordFinder implements WordScan {
 	 * extension holds about 26% of the whole program's L1D refills in run 46027930493 on the Neoverse-N2 -- more
 	 * than any other region, the diagonal array included. One lsl per residue pair buys three quarters of that
 	 * working set back.
+	 * <p>
+	 * It also keeps this class away from a C2 defect. A parallel array of shifted residues needs a wider element
+	 * type, and the loop that fills one -- {@code out[i] = (short) (in[i] << 5)} over a {@code byte[]} -- is the
+	 * shape of <a href="https://bugs.openjdk.org/browse/JDK-8398521">JDK-8398521</a>: SuperWord vectorises it
+	 * through a byte, so every value too large for one comes back truncated and sign-extended. It is wrong on
+	 * JDK 27 and right on 25, and it is how the {@code short[]} form of this change first announced itself, as a
+	 * flaky {@code WordFinderTest}. No loop here fills a {@code short[]} or {@code char[]} from a shifted
+	 * {@code byte[]}, so nothing here waits on the fix.
 	 */
 	private final byte[] query;
 	private final LookupTable table;
