@@ -210,7 +210,11 @@ jobs:
             blast: aarch64-linux
             profiler: linux-arm64
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 180
+    # Just under GitHub's own six-hour cap, so that a job that overruns is stopped by its own limit and says so
+    # rather than vanishing into the platform's. One hundred and eighty was enough when a job measured the tip of
+    # main; the rerun campaign measures commits from the project's past, whose full search is slower round for
+    # round, and at 180 a job of the first rerun was cancelled at 180.3 minutes with its rounds unreported.
+    timeout-minutes: 350
     env:
       REPORT: ${{ github.workspace }}/report
       # The diagnostic passes cost about as much as all the timing rounds, and one job's worth of them says
