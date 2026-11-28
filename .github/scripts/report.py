@@ -15,9 +15,13 @@ OUT_DIR/<architecture>/<system>-profile.html. The Markdown is the small subset t
 
 "index" writes SITE_DIR/index.html: every run in SITE_DIR/runs/*/summary.json, newest first, above them violin
 plots of the full search's rounds per measured commit (drawn in the browser with Plotly.js; only the newest commit is
-open), and above those one chart of all the runs over time, six lines: each of blastp4j, almostblastp and fastblastp
-over the BLAST+ task it must match, on each architecture. The rounds come from summary.json, or, for runs from before
-they were kept there, from the run's index.html.
+open), and above those one chart of all the runs over the commits they measured, six lines: each of blastp4j,
+almostblastp and fastblastp over the BLAST+ task it must match, on each architecture; a button puts it back over the
+runs' dates. The rounds come from summary.json, or, for runs from before they were kept there, from the run's
+index.html.
+
+Settings (environment, for "index"): HISTORY, a file of main's first-parent commits, oldest first, one full hash a
+line, which orders the commits on the chart and in the sections; without it they go by the dates of their runs.
 
 Settings (environment, for "run"): RUN_ID, RUN_URL, REPO_URL (for links to the commits), RUN_DATE (default now),
 RUN_EVENT (what started the run: schedule, push or workflow_dispatch).
@@ -376,10 +380,19 @@ def measured(rounds, system):
     return any(x is not None for x in rounds.get(system) or [])
 
 
-def per_commit(site, runs):
-    """The runs grouped by the blastp4j commit they measured, the newest commit (by its latest run) first. Each group
-    has the hash, the Code line, the runs and, per job with rounds, the wall times of each round per system. Also the
-    number of runs whose rounds were read from their pages (summary.json without rounds)."""
+def history(path):
+    """{short hash: its place in the project's history} from a file of main's first-parent commits, oldest first, one
+    full hash a line, which the workflow writes from the checkout. Without it the commits fall back to being ordered
+    by date, which puts a rerun of an old commit at today's end of the axis instead of at the commit's own place."""
+    return {line.strip()[:7]: n for n, line in enumerate(read(path).split("\n")) if line.strip()}
+
+
+def per_commit(site, runs, order=None):
+    """The runs grouped by the blastp4j commit they measured, the latest commit in the project's history first (by the
+    latest run, where history has no place for it). Each group has the hash, the Code line, the runs and, per job with
+    rounds, the wall times of each round per system. Also the number of runs whose rounds were read from their pages
+    (summary.json without rounds)."""
+    order = order or {}
     groups, backfilled = {}, set()
     for d, s in runs:
         pages = None
@@ -408,7 +421,19 @@ def per_commit(site, runs):
                        "workload": workload(s.get("date", ""), r.get("proteome", ""))}
                 job.update({k: rounds[k] for k in ("blast", "jvm", "ref", "almost", "blastfast", "fast", "fastref") if k in rounds})
                 g["jobs"].append(job)
-    ordered = sorted(groups.values(), key=lambda g: g["date"], reverse=True)
+    # A commit's place on the axis. One measured off main -- a dispatch of a branch -- has none, so it goes where its
+    # first run puts it, just after the last commit whose own first run came before that: close to the work it was cut
+    # from, and never ahead of a commit that came after it.
+    for g in groups.values():
+        g["first"] = min((r["date"] for r in g["runs"].values()), default=g["date"])
+    placed = sorted((g["first"], order[g["hash"]]) for g in groups.values() if g["hash"] in order)
+    for g in groups.values():
+        if g["hash"] in order:
+            g["place"] = float(order[g["hash"]])
+        else:
+            before = [n for first, n in placed if first <= g["first"]]
+            g["place"] = (max(before) if before else -1) + 0.5
+    ordered = sorted(groups.values(), key=lambda g: (g["place"], g["date"]), reverse=True)
     for g in ordered:
         g["runs"] = sorted(g["runs"].values(), key=lambda r: r["date"], reverse=True)
     return ordered, len(backfilled)
@@ -521,8 +546,15 @@ PLOT_SCRIPT = """
 """
 
 
-# Draws the history chart: one line per architecture and program, a point per job, over the runs' dates. It reads the
-# same data as the violin plots, which carries each job's date, CPU, workload and rounds.
+# Draws the history chart: one line per architecture and program, a point per job, over the commits in the order the
+# project made them, with a button for the runs' dates instead. It reads the same data as the violin plots, which
+# carries each job's date, CPU, workload and rounds.
+#
+# The commit order is the default because the dates are not spread evenly over the work: five days of November hold
+# more than half the runs and a fortnight either side holds the rest, so a date axis gives most of its width to the
+# quiet weeks and crushes the experiments into a band. It also puts every measurement of a commit at that commit,
+# which is what a rerun of an old experiment needs: on a date axis it would land at today, far from the run it is
+# meant to be read against.
 HISTORY_SCRIPT = """
 (function () {
   const el = document.getElementById("history");
@@ -533,6 +565,9 @@ HISTORY_SCRIPT = """
   // architecture's color.
   const SERIES = [["jvm", "blast", "solid"], ["almost", "blast", "dash"], ["fast", "blastfast", "dot"]];
   const ARCH = {aarch64: "--arm", x86_64: "--x86"};
+  // data comes newest first; the axis runs oldest to newest, so a commit's place on it is its index from the end.
+  const N = data.length;
+  function place(k) { return N - 1 - k; }
   function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
   function hex(color) { return /^#[0-9a-f]{6}$/i.test(color) ? color : "#888888"; }
   function when(x) { return new Date(x.replace(" ", "T") + ":00Z"); }
@@ -544,10 +579,13 @@ HISTORY_SCRIPT = """
   }
 
   // One point per job and metric: the median of its rounds' ratios, with the bar over all of them. Both times of a
-  // ratio are from the same round of the same job, so the runner's CPU cancels out of it.
+  // ratio are from the same round of the same job, so the runner's CPU cancels out of it. A point carries both of
+  // its x values, the commit's place and the run's date, since the buttons swap the axis under the same points.
   function points(num, den) {
     const by = {};
-    for (const commit of data) {
+    for (let k = 0; k < N; k++) {
+      const commit = data[k];
+      const local = {};
       for (const j of commit.jobs) {
         if (!(j.arch in ARCH)) continue;
         const a = j[num] || [], b = j[den] || [], rs = [];
@@ -556,18 +594,31 @@ HISTORY_SCRIPT = """
         }
         if (!rs.length || !j.date) continue;
         const lo = Math.min.apply(null, rs), hi = Math.max.apply(null, rs);
-        (by[j.arch] || (by[j.arch] = [])).push({
-          x: j.date.replace(" UTC", ""), y: median(rs), lo: lo, hi: hi, run: j.run, workload: j.workload || "",
-          wide512: !!j.wide512,
+        (local[j.arch] || (local[j.arch] = [])).push({
+          at: j.date.replace(" UTC", ""), y: median(rs), lo: lo, hi: hi, run: j.run,
+          workload: j.workload || "", wide512: !!j.wide512,
           text: "<b>" + commit.hash + "</b> " + (commit.subject || "") + "<br>" + j.cpu
-            + (j.wide512 ? " · 512-bit vectors" : "") + " · " + j.arch
-            + " · run " + j.run + " · " + j.date + "<br>" + NAMES[num] + " over " + NAMES[den] + ", "
-            + rs.length + (rs.length === 1 ? " round " : " rounds ") + lo.toFixed(3) + "–" + hi.toFixed(3)
-            + "<br>" + (j.workload || "") + " · click for this run's report",
+            + (j.wide512 ? " \u00b7 512-bit vectors" : "") + " \u00b7 " + j.arch
+            + " \u00b7 run " + j.run + " \u00b7 " + j.date + "<br>" + NAMES[num] + " over " + NAMES[den] + ", "
+            + rs.length + (rs.length === 1 ? " round " : " rounds ") + lo.toFixed(3) + "\u2013" + hi.toFixed(3)
+            + "<br>" + (j.workload || "") + " \u00b7 click for this run's report",
         });
       }
+      // Every run of a commit shares its place on the axis, so they are fanned across its slot in the order they ran.
+      // Otherwise a commit the scheduled runs sat on -- one here was measured thirty-eight times over a quiet
+      // fortnight -- is a single pile of points with a line going straight up and down through it.
+      for (const arch in local) {
+        const ps = local[arch];
+        ps.sort(function (p, q) { return p.at < q.at ? -1 : p.at > q.at ? 1 : 0; });
+        for (let i = 0; i < ps.length; i++) {
+          ps[i].x = place(k) + (ps.length > 1 ? 0.8 * ((i + 0.5) / ps.length - 0.5) : 0);
+        }
+        (by[arch] || (by[arch] = [])).push.apply(by[arch], ps);
+      }
     }
-    for (const arch in by) by[arch].sort(function (p, q) { return p.x < q.x ? -1 : p.x > q.x ? 1 : 0; });
+    for (const arch in by) {
+      by[arch].sort(function (p, q) { return p.x - q.x || (p.at < q.at ? -1 : p.at > q.at ? 1 : 0); });
+    }
     return by;
   }
 
@@ -614,17 +665,49 @@ HISTORY_SCRIPT = """
     return out;
   }
 
-  // Where the workload changed between two runs: the ratios either side are of different searches.
-  function boundaries(ps) {
+  // Where the workload changed from one commit to the next, or from one date to the next: the ratios either side are
+  // of different searches, so the chart draws a line between them. The key is whichever x the axis is showing.
+  function boundaries(ps, key, mid) {
     const seen = {};
-    for (const p of ps) seen[p.x] = p.workload;
-    const xs = Object.keys(seen).sort(), out = [];
+    for (const p of ps) if (p.workload) seen[p[key]] = p.workload;
+    const xs = Object.keys(seen).sort(key === "x"
+      ? function (a, b) { return a - b; }
+      : function (a, b) { return a < b ? -1 : a > b ? 1 : 0; });
+    const out = [];
     for (let i = 1; i < xs.length; i++) {
-      if (seen[xs[i]] && seen[xs[i - 1]] && seen[xs[i]] !== seen[xs[i - 1]]) {
-        out.push([new Date((when(xs[i - 1]).getTime() + when(xs[i]).getTime()) / 2), seen[xs[i]]]);
-      }
+      if (seen[xs[i]] !== seen[xs[i - 1]]) out.push([mid(xs[i - 1], xs[i]), seen[xs[i]]]);
     }
     return out;
+  }
+
+  // The parity line is on the paper, so it is the same under either axis; the workload lines are at an x, so each
+  // axis gets its own.
+  function marks(ps, key, mid) {
+    const muted = css("--muted");
+    const bs = boundaries(ps, key, mid);
+    return {
+      shapes: [{type: "line", xref: "paper", x0: 0, x1: 1, yref: "y", y0: 1, y1: 1, layer: "below",
+        line: {color: muted, width: 1.5, dash: "dash"}}].concat(bs.map(function (m) {
+          return {type: "line", xref: "x", x0: m[0], x1: m[0], yref: "paper", y0: 0, y1: 1, layer: "below",
+            line: {color: muted, width: 1, dash: "dot"}};
+        })),
+      annotations: [{xref: "paper", x: 1, xanchor: "right", yref: "y", y: 1, yanchor: "bottom", text: "BLAST+",
+        showarrow: false, font: {size: 11, color: muted}}].concat(bs.map(function (m) {
+          return {xref: "x", x: m[0], xanchor: "left", yref: "paper", y: 1, yanchor: "top", text: " " + m[1],
+            showarrow: false, font: {size: 10, color: muted}};
+        })),
+    };
+  }
+
+  // A hash under every commit would be unreadable at this many, so the axis labels about eighteen of them, counted
+  // back from the newest so that the right-hand end -- where the work being done now is -- always carries one.
+  function ticks() {
+    const step = Math.max(1, Math.ceil(N / 18)), tv = [], tt = [];
+    for (let k = 0; k < N; k += step) {
+      tv.unshift(place(k));
+      tt.unshift(data[k].hash);
+    }
+    return {tickvals: tv, ticktext: tt};
   }
 
   function layout(ps) {
@@ -633,32 +716,58 @@ HISTORY_SCRIPT = """
     let lo = 1, hi = 1;
     for (const p of ps) { lo = Math.min(lo, p.lo); hi = Math.max(hi, p.hi); }
     const pad = (hi - lo) * 0.08 || 0.05;
-    const marks = boundaries(ps);
+    const tk = ticks();
+    const byCommit = marks(ps, "x", function (a, b) { return (Number(a) + Number(b)) / 2; });
+    const byDate = marks(ps, "at", function (a, b) { return iso(new Date((when(a).getTime() + when(b).getTime()) / 2)); });
+    const commit = Object.assign({
+      "xaxis.type": "linear", "xaxis.tickmode": "array", "xaxis.tickvals": tk.tickvals,
+      "xaxis.ticktext": tk.ticktext, "xaxis.tickangle": -45, "xaxis.tickfont.size": 9,
+      "xaxis.autorange": false, "xaxis.range": [-0.6, N - 0.4], "xaxis.rangeselector.visible": false,
+      "xaxis.title.text": "commit, oldest to newest",
+    }, byCommit);
+    const dated = Object.assign({
+      "xaxis.type": "date", "xaxis.tickmode": "auto", "xaxis.tickvals": null, "xaxis.ticktext": null,
+      "xaxis.tickangle": "auto", "xaxis.tickfont.size": 12, "xaxis.autorange": true,
+      "xaxis.rangeselector.visible": true, "xaxis.title.text": "",
+    }, byDate);
     return {
       paper_bgcolor: bg, plot_bgcolor: bg, font: {color: fg, family: "system-ui, sans-serif", size: 12},
-      height: 460, margin: {l: 60, r: 16, t: 40, b: 100}, hovermode: "closest",
-      legend: {orientation: "h", x: 0, y: -0.16, yanchor: "top", font: {size: 11}, groupclick: "toggleitem"},
-      xaxis: {type: "date", showgrid: false, linecolor: line, tickcolor: line,
-        rangeselector: {x: 0, y: 1.12, bgcolor: css("--head"), activecolor: line, bordercolor: line,
+      // Three rows sit outside the plot: the buttons and, under them, the range selector of the date axis above it,
+      // and the hashes, the axis title and the legend below it. The margins hold all of them without clipping.
+      height: 560, margin: {l: 60, r: 16, t: 95, b: 150}, hovermode: "closest",
+      legend: {orientation: "h", x: 0, y: -0.3, yanchor: "top", font: {size: 11}, groupclick: "toggleitem"},
+      xaxis: {showgrid: false, linecolor: line, tickcolor: line,
+        type: commit["xaxis.type"], tickmode: commit["xaxis.tickmode"], tickvals: commit["xaxis.tickvals"],
+        ticktext: commit["xaxis.ticktext"], tickangle: commit["xaxis.tickangle"],
+        tickfont: {size: commit["xaxis.tickfont.size"]}, range: commit["xaxis.range"],
+        title: {text: commit["xaxis.title.text"], font: {size: 11, color: muted}},
+        rangeselector: {visible: false, x: 0, y: 1.02, yanchor: "bottom", bgcolor: css("--head"), activecolor: line,
+          bordercolor: line,
           font: {color: fg, size: 11}, buttons: [
             {count: 2, label: "2 days", step: "day", stepmode: "backward"},
             {count: 7, label: "a week", step: "day", stepmode: "backward"},
             {step: "all", label: "all"}]}},
       yaxis: {title: {text: "wall time over BLAST+ (below 1: faster)"}, gridcolor: line, linecolor: line,
         zeroline: false, range: [lo - pad, hi + pad]},
-      shapes: [{type: "line", xref: "paper", x0: 0, x1: 1, yref: "y", y0: 1, y1: 1, layer: "below",
-        line: {color: muted, width: 1.5, dash: "dash"}}].concat(marks.map(function (m) {
-          return {type: "line", xref: "x", x0: iso(m[0]), x1: iso(m[0]), yref: "paper", y0: 0, y1: 1, layer: "below",
-            line: {color: muted, width: 1, dash: "dot"}};
-        })),
-      annotations: [{xref: "paper", x: 1, xanchor: "right", yref: "y", y: 1, yanchor: "bottom", text: "BLAST+",
-        showarrow: false, font: {size: 11, color: muted}}].concat(marks.map(function (m) {
-          return {xref: "x", x: iso(m[0]), xanchor: "left", yref: "paper", y: 1, yanchor: "top", text: " " + m[1],
-            showarrow: false, font: {size: 10, color: muted}};
-        })),
+      shapes: byCommit.shapes,
+      annotations: byCommit.annotations,
+      // The buttons swap the x of every trace and the axis under them, so the same points can be read as the project's
+      // sequence of commits or as the calendar.
+      updatemenus: [{
+        type: "buttons", direction: "right", showactive: true, active: 0,
+        x: 0, xanchor: "left", y: 1.15, yanchor: "bottom", pad: {r: 4},
+        bgcolor: css("--head"), bordercolor: line, font: {color: fg, size: 11},
+        buttons: [
+          {label: "by commit", method: "update", args: [{x: XS.commit}, commit]},
+          {label: "by date", method: "update", args: [{x: XS.date}, dated]},
+        ],
+      }],
       hoverlabel: {bgcolor: css("--head"), bordercolor: line, font: {color: fg}, align: "left"},
     };
   }
+
+  // The x arrays of every trace, in trace order, for each axis; filled by render before the layout asks for them.
+  const XS = {commit: [], date: []};
 
   function render() {
     if (!el) return;
@@ -672,7 +781,13 @@ HISTORY_SCRIPT = """
       return;
     }
     const all = [];
-    for (const b of built) all.push.apply(all, b.points);
+    XS.commit = [];
+    XS.date = [];
+    for (const b of built) {
+      all.push.apply(all, b.points);
+      XS.commit.push(b.points.length ? b.points.map(function (p) { return p.x; }) : [null]);
+      XS.date.push(b.points.length ? b.points.map(function (p) { return p.at; }) : [null]);
+    }
     Plotly.purge(el);
     Plotly.newPlot(el, built.map(function (b) { return b.trace; }), layout(all),
       {responsive: true, displaylogo: false, modeBarButtonsToRemove: ["select2d", "lasso2d"]});
@@ -736,7 +851,7 @@ def index(site):
                    f"<td class=num>{times(r.get('instructions'))}</td>"
                    f"<td>{'identical' if r.get('identical') else '<b class=bad>different</b>'}</td></tr>")
             trs.append(tr)
-    groups, backfilled = per_commit(site, runs)
+    groups, backfilled = per_commit(site, runs, history(os.environ.get("HISTORY", "")))
     sections, data = commit_sections(groups)
     body = f"""<h1>blastp4j against BLAST+</h1>
 <p class="muted">Every run of the architecture comparison workflow. The ratios are blastp4j over BLAST+ in the full
@@ -746,7 +861,11 @@ model.</p>
 <p class="muted">Six lines: blastp4j, almostblastp and fastblastp, on each architecture, over the BLAST+ task each one
 must match (<code>blastp</code> for the first two, <code>blastp -task blastp-fast</code> for fastblastp, which also
 runs more queries). A point is one job: the median of its rounds' ratios, and the bar is the lowest and the highest of
-them. A <b>diamond</b> instead of a circle marks a job that ran with <b>512-bit vectors</b>, which
+them. The axis is the <b>commits</b> in the order the project made them, each with the same width whatever its runs
+cost in calendar time, and several runs of one commit are fanned across its slot; <b>by date</b> puts the runs back on
+the calendar, where the busy days crowd together and the quiet fortnights take width they have nothing to put in.
+A commit measured again long afterwards stays at its own place on the commit axis, beside the run it is meant to be
+read against. A <b>diamond</b> instead of a circle marks a job that ran with <b>512-bit vectors</b>, which
 <code>bin/jvm.options</code> gives any CPU with full-width AVX-512 units (AMD Zen 5 and later, Intel parts with
 <code>avx512f</code>); the other x86-64 CPUs keep 256, so those points measure code built for a different vector
 width. Numerator and denominator come from the same round of the same job, which is what makes the runs on different
@@ -757,7 +876,7 @@ report; the table below has every run, the Mac workflow's among them, which this
 <h2>Per commit</h2>
 <p class="muted">Each point is one round of the full search: blastp4j's wall time over BLAST+'s, or over the reference
 commit's, in the same round of the same job, which keeps the different runner CPUs comparable. All rounds of all runs
-of a commit, newest commit first; open a commit to draw its plots.</p>
+of a commit, the latest commit in the project's history first; open a commit to draw its plots.</p>
 {sections or '<p class="muted">No runs with rounds yet.</p>'}
 <h2>Runs</h2>
 <p class="muted">Newest first.</p>
