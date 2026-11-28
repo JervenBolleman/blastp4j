@@ -52,9 +52,14 @@ name: Architecture comparison
 on:
   # On main with the default inputs, to build up a series of runs on the runners' varying CPUs: once on weekdays, five
   # times on Saturdays and Sundays, when GitHub's runners are less loaded (UTC; cssw4j's runs are at other hours).
-  schedule:
-    - cron: "17 3 * * 1-5"
-    - cron: "17 1,6,11,16,21 * * 0,6"
+  #
+  # Paused for the rerun campaign (2026-11-28): the experiments this repository decided at three rounds a cell are
+  # being measured again at forty-two, one dispatch at a time, and a scheduled run in the middle of that queue takes
+  # runners from it and adds a row to the index that belongs to no experiment. Restore both lines when the queue is
+  # empty.
+  # schedule:
+  #   - cron: "17 3 * * 1-5"
+  #   - cron: "17 1,6,11,16,21 * * 0,6"
   # Each push to main, compared with main before the push.
   push:
     branches: [main]
