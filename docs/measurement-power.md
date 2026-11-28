@@ -138,6 +138,45 @@ Either way the first thing to schedule is a calibration run: one commit measured
 as run 45594428603 did. It needs no reference, it costs one run, and it measures the noise floor
 directly. Repeating it after any change to the harness is what keeps `sigma_1` honest.
 
+## The calibration run, and what it measured
+
+Run 46134983393 is that calibration run. The push that triggered it changed only workflow and
+script files, so the commit under test and its reference hold identical Java: every difference it
+reports is noise. It is also the first run of the new design -- `k = 14` rounds in each of
+`R = 3` runs, `N = 42` round-pairs where the repeats land on the same machine.
+
+| cell | N | mean D | 99% interval | sd of D |
+| --- | --- | --- | --- | --- |
+| Neoverse-N2, full | 42 | -0.21% | [-1.03, +0.62] | 2.08% |
+| Neoverse-N2, fast | 42 | +0.23% | [-0.40, +0.86] | 1.59% |
+| Xeon 6975P-C, full | 14 | -0.26% | [-0.95, +0.42] | 1.00% |
+| Xeon 6975P-C, fast | 14 | +0.23% | [-0.82, +1.28] | 1.52% |
+| Xeon 8573C, full | 14 | +0.40% | [-0.35, +1.15] | 1.09% |
+| Xeon 8573C, fast | 14 | -0.26% | [-0.95, +0.42] | 0.99% |
+| EPYC 9V45, full | 14 | -0.99% | [-2.79, +0.80] | 2.61% |
+| EPYC 9V45, fast | 14 | -1.78% | [-3.58, +0.02] | 2.62% |
+
+Three things come out of it.
+
+**`sigma_1` is right.** It was set at 2.02% from the earlier history; the Neoverse-N2 full search
+measured 2.08% over 42 round-pairs drawn from three separate runs. The predicted half-width at
+`N = 42` was 0.80% and the measured one is 0.83%. The model that says sd(D) falls as
+`sigma_1 / sqrt(N)` across runs, because the run-level term cancels in the paired difference,
+survives its first real test.
+
+**The design delivers what the table promised.** Both Neoverse-N2 intervals sit inside `+-1.5%`,
+so a 1.5% margin is now an honest claim there rather than an aspiration. At `N = 3` the same
+cells would have given `+-3.0%`, wide enough to have called a 2% regression flat.
+
+**One machine in four was not stationary.** The EPYC 9V45 job drifted: its full-search difference
+averaged -0.03% over the first seven rounds and -1.96% over the last seven, with single rounds
+ranging from +5.1% to -5.7%. Both its intervals are twice as wide as any other cell's, and its
+fast interval nearly excludes zero on identical code. `sqrt(N)` assumes the rounds are
+independent draws from one distribution, and a drifting host breaks that assumption, so more
+rounds on a contaminated job do not buy the accuracy they look like they buy. The defence is the
+one already in the design -- three runs rather than one long one -- plus reading the sd: a cell
+whose sd is far above `sigma_1` should be rerun, not believed.
+
 ## Rules that follow
 
 - State the margin before the run, not after. "Flat" without a `d` is not a result.
@@ -145,3 +184,5 @@ directly. Repeating it after any change to the harness is what keeps `sigma_1` h
 - Report the mean of the rounds and its 99% interval. The median of three wastes a third of them.
 - Report the interval, not just the point estimate. A verdict is the interval's position
   relative to `+-d`, and nothing else.
+- Report sd(D) alongside the interval. A cell far above `sigma_1` is a contaminated host, and the
+  answer is to rerun it, not to widen the claim around it.
