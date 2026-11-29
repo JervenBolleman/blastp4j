@@ -187,10 +187,10 @@ def times(r):
 
 STYLE = """
 :root { --bg: #fdfdfc; --fg: #1d1d1b; --muted: #66645e; --line: #dddad3; --head: #f1efe9; --accent: #2f5d8a; --bad: #b3261e;
-  --arm: #2a78d6; --x86: #eb6834; }
+  --arm: #2a78d6; --x86: #eb6834; --x86w: #8250c4; }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #17181a; --fg: #e6e4df; --muted: #a09d96; --line: #34363a; --head: #222428; --accent: #8db7e0; --bad: #f2867d;
-    --arm: #3987e5; --x86: #d95926; }
+    --arm: #3987e5; --x86: #d95926; --x86w: #9b6fe0; }
 }
 body { background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 1100px; padding: 24px 16px 64px; }
 h1 { font-size: 1.6rem; margin: 0 0 4px; }
@@ -456,7 +456,11 @@ PLOT_SCRIPT = """
     ["fast", "blastfast", "fastblastp / BLAST+ blastp-fast, wall time per round"],
     ["fast", "fastref", "fastblastp / reference commit's, wall time per round"],
   ];
-  const ARCH = {aarch64: "--arm", x86_64: "--x86"};
+  // x86-64 with 512-bit vectors is its own series: bin/jvm.options builds different code for it, so its points are
+  // not measurements of the same program as the other x86-64 runners' and a line through both would join two things.
+  const ARCH = {aarch64: "--arm", x86_64: "--x86", "x86_64 \u00b7 AVX-512": "--x86w"};
+  const WIDE = "x86_64 \u00b7 AVX-512";
+  function cat(j) { return j.arch === "x86_64" && j.wide512 ? WIDE : j.arch; }
   function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
   function hex(color) { return /^#[0-9a-f]{6}$/i.test(color) ? color : "#888888"; }
 
@@ -466,7 +470,7 @@ PLOT_SCRIPT = """
       const a = j[num] || [], b = j[den] || [];
       for (let i = 0; i < Math.min(a.length, b.length); i++) {
         if (a[i] == null || !b[i]) continue;
-        const t = by[j.arch] || (by[j.arch] = {y: [], text: []});
+        const t = by[cat(j)] || (by[cat(j)] = {y: [], text: []});
         t.y.push(a[i] / b[i]);
         t.text.push("run " + j.run + ", round " + (i + 1) + "<br>" + j.cpu + "<br>" + NAMES[num] + " " + a[i].toFixed(2)
           + " s, " + NAMES[den] + ((den === "ref" || den === "fastref") && j.ref_commit ? " " + j.ref_commit : "") + " " + b[i].toFixed(2) + " s");
@@ -564,7 +568,11 @@ HISTORY_SCRIPT = """
   // Each program over the BLAST+ task whose output it must match, and the dash that tells the three apart within one
   // architecture's color.
   const SERIES = [["jvm", "blast", "solid"], ["almost", "blast", "dash"], ["fast", "blastfast", "dot"]];
-  const ARCH = {aarch64: "--arm", x86_64: "--x86"};
+  // x86-64 with 512-bit vectors is its own series: bin/jvm.options builds different code for it, so its points are
+  // not measurements of the same program as the other x86-64 runners' and a line through both would join two things.
+  const ARCH = {aarch64: "--arm", x86_64: "--x86", "x86_64 \u00b7 AVX-512": "--x86w"};
+  const WIDE = "x86_64 \u00b7 AVX-512";
+  function cat(j) { return j.arch === "x86_64" && j.wide512 ? WIDE : j.arch; }
   // data comes newest first; the axis runs oldest to newest, so a commit's place on it is its index from the end.
   const N = data.length;
   function place(k) { return N - 1 - k; }
@@ -587,14 +595,14 @@ HISTORY_SCRIPT = """
       const commit = data[k];
       const local = {};
       for (const j of commit.jobs) {
-        if (!(j.arch in ARCH)) continue;
+        if (!(cat(j) in ARCH)) continue;
         const a = j[num] || [], b = j[den] || [], rs = [];
         for (let i = 0; i < Math.min(a.length, b.length); i++) {
           if (a[i] != null && b[i]) rs.push(a[i] / b[i]);
         }
         if (!rs.length || !j.date) continue;
         const lo = Math.min.apply(null, rs), hi = Math.max.apply(null, rs);
-        (local[j.arch] || (local[j.arch] = [])).push({
+        (local[cat(j)] || (local[cat(j)] = [])).push({
           at: j.date.replace(" UTC", ""), y: median(rs), lo: lo, hi: hi, run: j.run,
           workload: j.workload || "", wide512: !!j.wide512,
           text: "<b>" + commit.hash + "</b> " + (commit.subject || "") + "<br>" + j.cpu
@@ -629,18 +637,22 @@ HISTORY_SCRIPT = """
       const by = points(num, den);
       for (const arch of Object.keys(by).sort()) {
         const color = hex(css(ARCH[arch])), ps = by[arch];
-        anyWide512 = anyWide512 || ps.some(function (p) { return p.wide512; });
+        // The AVX-512 series says so by name, so the symbol key below is only for a 512-bit job somewhere else --
+        // an aarch64 one under MaxVectorSize=64, say, which has no series of its own and would otherwise go unmarked.
+        if (arch !== WIDE) anyWide512 = anyWide512 || ps.some(function (p) { return p.wide512; });
         out.push({points: ps, trace: {
           type: "scatter", mode: "lines+markers", name: arch + " " + NAMES[num], legendgroup: arch,
           x: ps.map(function (p) { return p.x; }), y: ps.map(function (p) { return p.y; }),
           text: ps.map(function (p) { return p.text; }), customdata: ps.map(function (p) { return p.run; }),
           hovertemplate: "%{text}<br>ratio <b>%{y:.3f}</b><extra></extra>",
           line: {color: color, width: 2, dash: dash},
-          // A hollow diamond where the job ran with 512-bit vectors: the color is the architecture and
-          // the dash the program, so the symbol is what is left to say the CPU changed the code. Hollow rather than
-          // filled because these points sit in dense clusters, where one filled shape among others of the same color
-          // is not something an eye picks out; the open one draws the page through it. It needs the series color on
-          // its outline, where a filled marker takes the background as a ring to separate it from its neighbours.
+          // A hollow diamond where the job ran with 512-bit vectors. For x86-64 that is the whole AVX-512 series,
+          // whose color already says it, and the shape is the second encoding that keeps the three lines apart for a
+          // reader who cannot sort them by color; anywhere else it is the only thing that says the CPU changed the
+          // code. Hollow rather than filled because these points sit in dense clusters, where one filled shape among
+          // others of the same color is not something an eye picks out; the open one draws the page through it. It
+          // needs the series color on its outline, where a filled marker takes the background as a ring to separate
+          // it from its neighbours.
           marker: {color: color, size: ps.map(function (p) { return p.wide512 ? 11 : 8; }),
             symbol: ps.map(function (p) { return p.wide512 ? "diamond-open" : "circle"; }),
             line: {width: ps.map(function (p) { return p.wide512 ? 2 : 1; }),
@@ -651,9 +663,10 @@ HISTORY_SCRIPT = """
         }});
       }
     }
-    // A key for the symbol. The legend's own entries are one per architecture and program, and their markers take the
-    // symbol of whichever point happens to come first, so the one thing that says what a diamond means has to be an
-    // entry of its own: a trace with no data, in the muted color, since the symbol belongs to no architecture.
+    // A key for the symbol, where a 512-bit job falls outside the AVX-512 series. The legend's own entries are one
+    // per architecture and program, and their markers take the symbol of whichever point happens to come first, so
+    // the one thing that says what a diamond means has to be an entry of its own: a trace with no data, in the muted
+    // color, since the symbol belongs to no architecture.
     if (out.length && anyWide512) {
       const muted = css("--muted");
       out.push({points: [], trace: {
@@ -865,10 +878,11 @@ them. The axis is the <b>commits</b> in the order the project made them, each wi
 cost in calendar time, and several runs of one commit are fanned across its slot; <b>by date</b> puts the runs back on
 the calendar, where the busy days crowd together and the quiet fortnights take width they have nothing to put in.
 A commit measured again long afterwards stays at its own place on the commit axis, beside the run it is meant to be
-read against. A <b>diamond</b> instead of a circle marks a job that ran with <b>512-bit vectors</b>, which
-<code>bin/jvm.options</code> gives any CPU with full-width AVX-512 units (AMD Zen 5 and later, Intel parts with
-<code>avx512f</code>); the other x86-64 CPUs keep 256, so those points measure code built for a different vector
-width. Numerator and denominator come from the same round of the same job, which is what makes the runs on different
+read against. The x86-64 runners are <b>two series, not one</b>: <code>bin/jvm.options</code> gives 512-bit vectors to any
+CPU with full-width AVX-512 units (AMD Zen 5 and later, Intel parts with <code>avx512f</code>) and leaves every other
+x86-64 CPU at 256, so the two are running differently built code and a line through both would join two programs.
+They have their own colors, and the AVX-512 points keep the <b>diamond</b> as well, which elsewhere is what marks a
+512-bit job that has no series of its own. Numerator and denominator come from the same round of the same job, which is what makes the runs on different
 runner CPUs comparable; what scatter is left between neighbouring points is the runners themselves. A dotted line marks
 a change of database and queries, across which the ratios are of different searches. Click a point for that run's
 report; the table below has every run, the Mac workflow's among them, which this chart leaves out.</p>
