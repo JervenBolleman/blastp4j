@@ -93,6 +93,7 @@ public final class FastBatchWordFinder implements BatchScan {
 	@Override
 	public void find(byte[] residues, int start, int length, List<UngappedHsp>[] out) {
 		final int[] cells = table.cells(), entry = table.entry(), query = table.query(), base = table.base();
+		final int[] present = table.present();
 		final int[] d = diags;
 		final int diagMask = this.diagMask & (d.length - 1);
 		final int offset = diagOffset, windowL = window, lastL = window - WORD - 1;
@@ -104,8 +105,8 @@ public final class FastBatchWordFinder implements BatchScan {
 			at = new int[length];
 		}
 		final int[] w = words, pos = at;
-		final int n = VECTOR ? positionsWithHits(residues, start, length, cells)
-				: scalarPositionsWithHits(residues, start, length, cells);
+		final int n = VECTOR ? positionsWithHits(residues, start, length, present)
+				: scalarPositionsWithHits(residues, start, length, present);
 		int touched = 0;
 		for (int j = 0; j < n; j++) {
 			if (j + AHEAD < n) {
@@ -140,11 +141,11 @@ public final class FastBatchWordFinder implements BatchScan {
 	/**
 	 * The starts of the words of {@code residues[start .. start + length)} whose cell has hits, in {@link #at}, and
 	 * their words in {@link #words}; how many there are. BLAST's scan ({@code s_BlastCompressedAaScanSubject}) rolls
-	 * the word one position at a time and branches on whether the cell has hits, which is unpredictable: two thirds
-	 * of the positions have no hits, in no pattern. Here a block of 64 positions gives its words and that bit without
+	 * the word one position at a time and branches on the presence bit, which is unpredictable: two thirds of the
+	 * positions have no hits, in no pattern. Here a block of 64 positions gives its words and presence bits without
 	 * branching, {@link #LANES} at a time, and only the positions of the block's mask are written out.
 	 */
-	private int positionsWithHits(byte[] residues, int start, int length, int[] cells) {
+	private int positionsWithHits(byte[] residues, int start, int length, int[] present) {
 		// The subject compressed once, so that a word is five loads and no table lookup. The letters past its end are
 		// outside the alphabet, which makes the words that would run past it outside the table.
 		if (letters.length < length + BLOCK) {
@@ -170,16 +171,16 @@ public final class FastBatchWordFinder implements BatchScan {
 				final VectorMask<Integer> outside = c0.or(c1).or(c2).or(c3).or(c4).and(OUTSIDE)
 						.compare(VectorOperators.NE, 0);
 				// The cell of the word, its oldest letter lowest, as CompressedTable numbers them; 0 where a letter is
-				// outside, so that the emptiness test below stays within cells.
+				// outside, so that the presence lookup below stays within present.
 				final IntVector word = c0.add(c1.mul(15)).add(c2.mul(225)).add(c3.mul(3375)).add(c4.mul(50625))
 						.blend(0, outside);
 				word.intoArray(bw, j);
-				// Whether the cell has entries, one lane at a time and still without a branch on it, read from cells
-				// itself rather than from a presence array beside it (experiment).
+				// The presence bits one lane at a time, but still without a branch on them: a gather of the indices
+				// costs more here than the loads it saves.
 				long bits = 0;
 				for (int k = 0; k < LANES; k++) {
-					final int x = 2 * bw[j + k];
-					bits |= (long) (cells[x] != cells[x + 2] ? 1 : 0) << k;
+					final int x = bw[j + k];
+					bits |= (long) (present[x >>> 5] >>> x & 1) << k;
 				}
 				mask |= (bits & ~outside.toLong()) << j;
 			}
@@ -198,7 +199,7 @@ public final class FastBatchWordFinder implements BatchScan {
 	}
 
 	/** {@link #positionsWithHits} as BLAST scans, one position at a time: for a native image. */
-	private int scalarPositionsWithHits(byte[] residues, int start, int length, int[] cells) {
+	private int scalarPositionsWithHits(byte[] residues, int start, int length, int[] present) {
 		final byte[] compress = CompressedAlphabet.COMPRESS;
 		final int[] w = words, pos = at;
 		int n = 0;
@@ -216,8 +217,8 @@ public final class FastBatchWordFinder implements BatchScan {
 			if (++good < WORD) {
 				continue;
 			}
-			if (cells[2 * word] == cells[2 * word + 2]) {
-				continue; // no hits
+			if ((present[word >>> 5] >>> word & 1) == 0) {
+				continue; // no hits: cells not read
 			}
 			w[n] = word;
 			pos[n++] = p - (WORD - 1);
