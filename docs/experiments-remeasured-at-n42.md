@@ -31,7 +31,7 @@ one model the row says N=42.
 | 10 | `928b663` | the batch scan reads entries as chars | 46361589167 | **−1.84% [−2.14,−1.54]** | not measurable | keep was right; worth twice its credit |
 | 11 | `74913e7` | row and scoreRows mask themselves | 46376777388 | +0.01% [−0.27,+0.29] | −0.10% flat | masking bought nothing |
 | 12 | `dea7479` | C3: the table base in a register | 46399075754 | −0.03% [−0.80,+0.74] | +0.13% [−0.44,+0.70] | the revert was made on noise |
-| 13 | `2452b8e` | the extension shifts, no rowOfQuery array | 46288414459 | **−1.03% [−1.41,−0.65]** | +0.09% flat | keep was right on aarch64; see below |
+| 13 | `2452b8e` | the extension shifts, no rowOfQuery array | 46288414459 + 46430660988 | **−0.93% [−1.19,−0.67]** (N=84) | +0.02% flat | keep was right |
 
 Four keeps vindicated, two reverts vindicated, five changes that bought nothing. The error of the old
 three-round readings has no consistent direction: it understated rows 9, 10 and 13 and invented rows 5, 6, 8,
@@ -50,10 +50,18 @@ L2 per core does not.
 reaches from `cli/Blastp.java` for every batch of more than one query, so blastp4j's own cell measures it.
 Only the fast pair is missing, and the original record has no fast figure either.
 
-**Row 13 splits by architecture.** The N2 gains 1% and one x86 host loses 1.18% [+0.12, +2.25], both
-intervals excluding zero. The third cell cannot break the tie: `bin/jvm.options` at that commit already
-gives AVX-512 to Intel `avx512f` parts, so that Xeon ran a different binary. One solid gain, one
-unreplicated marginal loss. Worth a second run.
+**Row 13 was dispatched twice, and only half of it replicated.** The first run gave −1.03% [−1.41, −0.65]
+on the N2 and +1.18% [+0.12, +2.25] on an EPYC 9V74, both intervals excluding zero: an apparent split by
+architecture. The second run landed on a 9V74 again and gave **+0.29% [−0.19, +0.76]** there — flat — while
+the N2 repeated at −0.82% [−1.18, −0.47]. Pooled over both runs: N2 full **−0.93% [−1.19, −0.67]** at
+N=84, 9V74 full +0.73% [+0.12, +1.35] at N=28.
+
+So the aarch64 gain is real and repeatable, and the x86 regression is not of the size first seen; the
+pooled x86 figure still clears zero but is carried by the first run. Both pooled estimates lie inside the
+±1.5% margin, which is the honest summary: a change that is significantly good on aarch64 and
+significantly but immaterially bad on one x86 part. A single marginal cell that just clears zero is the
+one result in this campaign that a second dispatch was needed to read, and it is worth remembering that
++1.18% [+0.12, +2.25] looked like a finding.
 
 **`identical=False` on rows 1–8 is not a regression.** Only `fast` and `fastref` differ from BLAST+'s
 blastp-fast, and they differ on *both* sides, with `jvm` and `ref` identical in every round: the
@@ -114,9 +122,21 @@ forty-two-round wall time is +0.01% [−0.27, +0.29], the tightest cell in the c
 show almost nothing in the same counters (branches −0.05% to −0.72%), so the masking is an aarch64 code-shape
 change that the N2 executes for free either way.
 
-## Decisions this leaves open
 
-`AHEAD` is 16 where 8 was equivalent (row 5), and ExRows takes score-only rows from 8 after where 4 was
-equivalent (row 6). By the standing rule each would be reverted; neither is, because reverting a tuning
-constant to a value that is merely equivalent buys nothing either, and the later 2-row experiment
-(`cac2447`, reverted in `8290c0b`) has not been remeasured. Row 13's x86 cell wants a second run.
+## What the audit changes
+
+Thirteen experiments, every one decided originally on three round-pairs a cell. Five of them had no effect
+at all, one caused a neutral change to be reverted, and two reverts were right for reasons twice the size
+of the figure that prompted them. The three-round error has no direction: it manufactured effects and it
+hid them, in roughly equal measure.
+
+The counters add something the clock cannot. Four of the five changes that bought no time did measurable
+work: row 6 deleted 0.6% of all instructions, row 8 deleted 9.3% of all branch misses, row 11 deleted
+4.7% of all branches. None of it was on the critical path. On the N2 this search is not instruction-bound,
+and a change that removes instructions or branches is not thereby an optimisation — which is the general
+lesson, and worth more than any single row above.
+
+Two tuning constants are left where a remeasure says they are equivalent to their old values: `AHEAD` is
+16 where 8 was equivalent, and ExRows takes score-only rows from 8 after where 4 was equivalent. Reverting
+a constant to a value that is merely equivalent buys nothing either, so both stand; the later 2-row
+experiment (`cac2447`, reverted in `8290c0b`) has not been remeasured and is the open question there.
