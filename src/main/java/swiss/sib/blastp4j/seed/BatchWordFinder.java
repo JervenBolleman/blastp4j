@@ -39,7 +39,8 @@ public final class BatchWordFinder implements BatchScan {
 	 * The queries' lookup tables merged: the hits of word {@code w} are entries {@code [start[w], start[w + 1])}, by
 	 * query and then as in that query's table. An entry is the offset in the concatenation, {@code base[i]} plus the
 	 * query offset, so the diagonal of a hit at subject position {@code s} is {@code (entry - s) & (size - 1)};
-	 * {@code query[k]} is the query of entry {@code k}, read only for hits that go on to the two-hit logic.
+	 * {@code query[k]} is the query of entry {@code k}, read only for hits that go on to the two-hit logic. A char:
+	 * it is an index into a batch, not an offset into the concatenation, so it never needs the width {@code entry} does.
 	 * {@code size} is the length of the diagonal array.
 	 * <p>
 	 * {@code narrow} holds the same entries as chars, half the memory the scan reads, when the concatenation is
@@ -50,7 +51,7 @@ public final class BatchWordFinder implements BatchScan {
 	 * the word's first entry (0 for a word without hits), so that the start and the first entry are one cache line
 	 * rather than two, as BLAST's backbone cells hold their first hits (as {@link CompressedTable#cells}). 256 KB.
 	 */
-	public record Table(int[] start, int[] entry, char[] narrow, int[] query, int[] base, int size, int[] cells) {
+	public record Table(int[] start, int[] entry, char[] narrow, char[] query, int[] base, int size, int[] cells) {
 		public static Table of(byte[][] queries, LookupTable[] tables, int window) {
 			final int n = queries.length;
 			// BLAST's context offsets (s_QueryInfo_SetContext): one separator after each query that is not empty.
@@ -66,19 +67,26 @@ public final class BatchWordFinder implements BatchScan {
 			if (length + window > 1 << 30) {
 				throw new IllegalArgumentException("a batch of " + n + " queries is too long: " + length);
 			}
+			// query holds the index of a query within the batch, so a char is enough for any batch BLAST would make:
+			// its batches are 10,000 residues (QueryBatches.BLASTP_BATCH_SIZE) and a query that counts has at least
+			// one. Empty queries add none of that length, so the bound is checked rather than assumed.
+			if (n > Character.MAX_VALUE) {
+				throw new IllegalArgumentException("a batch of " + n + " queries is too many");
+			}
 			int total = 0;
 			for (LookupTable t : tables) {
 				total += t.offsets().length;
 			}
 			// entry has one more, unused: the scan reads the entry after each one (see find).
-			final int[] start = new int[LookupTable.WORDS + 1], entry = new int[total + 1], query = new int[total];
+			final int[] start = new int[LookupTable.WORDS + 1], entry = new int[total + 1];
+			final char[] query = new char[total];
 			int k = 0;
 			for (int w = 0; w < LookupTable.WORDS; w++) {
 				start[w] = k;
 				for (int i = 0; i < n; i++) {
 					final int[] ts = tables[i].start(), to = tables[i].offsets();
 					for (int j = ts[w]; j < ts[w + 1]; j++) {
-						query[k] = i;
+						query[k] = (char) i;
 						entry[k++] = base[i] + to[j];
 					}
 				}
@@ -252,7 +260,8 @@ public final class BatchWordFinder implements BatchScan {
 			java.util.Arrays.fill(diags, (char) 0);
 			diagOffset = window;
 		}
-		final int[] cells = table.cells(), entry = table.entry(), query = table.query(), base = table.base();
+		final int[] cells = table.cells(), entry = table.entry(), base = table.base();
+		final char[] query = table.query();
 		final char[] d = diags;
 		final int[] later = rest;
 		final int diagMask = this.diagMask;
@@ -333,7 +342,8 @@ public final class BatchWordFinder implements BatchScan {
 	 * states and their offset stay as they are: the subject after it finds them far back as before.
 	 */
 	void findLong(byte[] residues, int start, int length, List<UngappedHsp>[] out) {
-		final int[] start0 = table.start(), entry = table.entry(), query = table.query(), base = table.base();
+		final int[] start0 = table.start(), entry = table.entry(), base = table.base();
+		final char[] query = table.query();
 		if (wide == null) {
 			wide = new int[diags.length];
 		} else {

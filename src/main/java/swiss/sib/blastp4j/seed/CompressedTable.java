@@ -17,7 +17,9 @@ import java.util.Arrays;
  * the others in chunks of 4, the last chunk first ({@code s_CompressedLookupAddWordHit},
  * {@code s_BlastCompressedAaScanSubject}). That order is the order of a subject position's hits, which decides ties
  * later. An entry is the offset in the concatenation, {@code base[i]} plus the query offset; {@code query[k]} is the
- * query of entry {@code k}. {@code cells[2 w + 1]} is the cell's first entry again (0 where it has none): next to
+ * query of entry {@code k}, a char: it is an index into a batch, not an offset into the concatenation, so it
+ * never needs the width {@code entry} does. {@code cells[2 w + 1]} is the cell's first entry again (0 where it
+ * has none): next to
  * its start, so that a position whose cell has one hit (most have one or two) reads one cache line of the table, not
  * two, as BLAST's backbone cell holds its first hits. {@code size} is the length of the diagonal array.
  * <p>
@@ -26,7 +28,7 @@ import java.util.Arrays;
  * {@code pv} array: half the cells are empty, and two thirds of the positions (bean queries) fall on one. Ints
  * rather than longs, so that {@link FastBatchWordFinder} reads a vector of them with one gather.
  */
-public record CompressedTable(int[] cells, int[] entry, int[] query, int[] base, int size, int[] present) {
+public record CompressedTable(int[] cells, int[] entry, char[] query, int[] base, int size, int[] present) {
 	/** Word length. */
 	public static final int WORD = 5;
 	/** Cells: 15^5. */
@@ -50,6 +52,12 @@ public record CompressedTable(int[] cells, int[] entry, int[] query, int[] base,
 		if (length + window > 1 << 30) {
 			throw new IllegalArgumentException("a batch of " + n + " queries is too long: " + length);
 		}
+		// query holds the index of a query within the batch, so a char is enough for any batch BLAST would make:
+		// its batches are 10,000 residues (QueryBatches.BLASTP_BATCH_SIZE) and a query that counts has at least one.
+		// Empty queries add none of that length, so the bound is checked rather than assumed.
+		if (n > Character.MAX_VALUE) {
+			throw new IllegalArgumentException("a batch of " + n + " queries is too many");
+		}
 		final Neighbours words = new Neighbours((int) (CompressedAlphabet.SCALE * threshold));
 		for (int i = 0; i < n; i++) {
 			words.query = i;
@@ -65,13 +73,15 @@ public record CompressedTable(int[] cells, int[] entry, int[] query, int[] base,
 		for (int c = 0; c < CELLS; c++) {
 			start[c + 1] += start[c];
 		}
-		final int[] fill = Arrays.copyOf(start, CELLS), entry = new int[words.count], query = new int[words.count];
+		final int[] fill = Arrays.copyOf(start, CELLS), entry = new int[words.count];
+		final char[] query = new char[words.count];
 		for (int h = 0; h < words.count; h++) {
 			final int k = fill[words.cell[h]]++;
 			entry[k] = words.offset[h];
-			query[k] = words.queryOf[h];
+			query[k] = (char) words.queryOf[h];
 		}
-		final int[] e = new int[CHUNK * 64], qy = new int[CHUNK * 64];
+		final int[] e = new int[CHUNK * 64];
+		final char[] qy = new char[CHUNK * 64];
 		final int[] present = new int[(CELLS + 31) >>> 5];
 		for (int c = 0; c < CELLS; c++) {
 			final int from = start[c], count = start[c + 1] - from;
@@ -94,11 +104,11 @@ public record CompressedTable(int[] cells, int[] entry, int[] query, int[] base,
 	}
 
 	/** A cell's entries after the first 3, in chunks of 4 in insertion order: the chunks reversed. */
-	private static void reorder(int[] entry, int[] query, int from, int count, int[] e, int[] qy) {
+	private static void reorder(int[] entry, char[] query, int from, int count, int[] e, char[] qy) {
 		final int rest = count - FIRST, first = from + FIRST;
 		if (e.length < rest) {
 			e = new int[rest];
-			qy = new int[rest];
+			qy = new char[rest];
 		}
 		System.arraycopy(entry, first, e, 0, rest);
 		System.arraycopy(query, first, qy, 0, rest);

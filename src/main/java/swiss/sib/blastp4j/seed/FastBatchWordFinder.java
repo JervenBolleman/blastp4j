@@ -92,7 +92,8 @@ public final class FastBatchWordFinder implements BatchScan {
 
 	@Override
 	public void find(byte[] residues, int start, int length, List<UngappedHsp>[] out) {
-		final int[] cells = table.cells(), entry = table.entry(), query = table.query(), base = table.base();
+		final int[] cells = table.cells(), entry = table.entry(), base = table.base();
+		final char[] query = table.query();
 		final int[] present = table.present();
 		final int[] d = diags;
 		final int diagMask = this.diagMask & (d.length - 1);
