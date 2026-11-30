@@ -131,11 +131,23 @@ echo "== perf stat"
 # million steps (the ARM runner's VM gives 0 for the events it does not pass on). The Neoverse-N2's names first, then
 # the nearest ones of Intel's cores (Skylake and later): no uop delivered, no uop executed (any cause, and while a
 # load is outstanding), L1D lines replaced, L2 misses, last-level misses.
+#
+# ld_spec/st_spec (and Intel's mem_inst_retired) are here to test one hypothesis in particular. The audit of
+# docs/experiments-remeasured-at-n42.md found that on the N2 every change that removed or narrowed a LOAD was worth
+# about a percent, and every change that removed branches, mispredictions or arithmetic was worth nothing, while the
+# L1 fill traffic is only a fortieth of what the memory system could carry. That says the limit is the load pipeline
+# rather than bandwidth or capacity, and the counted load operations per cycle are what says it outright. The backend
+# stalls alone cannot: stall_backend_mem, which would split them, is one of the events this VM does not pass on.
+#
+# These push the list past the PMU's counters, so perf multiplexes and scales. That costs accuracy, not fairness: a
+# run measures every system the same way, and the verdicts come from the timing rounds above in any case.
 EXTRA=()
 if perf stat -x, -e cycles:u -o "$OUT/perf-check.txt" -- true 2>/dev/null && grep -q '^[0-9]' "$OUT/perf-check.txt"; then
 	for e in stall_frontend stall_backend stall_backend_mem l1d_cache_refill l2d_cache_refill ll_cache_miss_rd \
+		ld_spec st_spec l1d_cache \
 		idq_uops_not_delivered.cycles_0_uops_deliv.core cycle_activity.stalls_total cycle_activity.stalls_mem_any \
-		l1d.replacement l2_rqsts.miss longest_lat_cache.miss; do
+		l1d.replacement l2_rqsts.miss longest_lat_cache.miss \
+		mem_inst_retired.all_loads mem_inst_retired.all_stores; do
 		if perf stat -x, -e "$e:u" -o "$OUT/perf-check-$e.txt" -- awk 'BEGIN { for (i = 0; i < 1e6; i++) a[i % 4096] += i }' \
 			2>/dev/null && grep -q '^[1-9]' "$OUT/perf-check-$e.txt"; then
 			EXTRA+=("$e:u")
