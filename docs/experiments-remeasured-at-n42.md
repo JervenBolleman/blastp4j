@@ -30,12 +30,12 @@ one model the row says N=42.
 | 9 | `cdd4447` | raise the inlining cutoffs | 46340810134 | **+2.76% [+2.03,+3.49]** | **+5.22% [+4.56,+5.89]** | revert was right; cost twice what was measured |
 | 10 | `928b663` | the batch scan reads entries as chars | 46361589167 | **−1.84% [−2.14,−1.54]** | not measurable | keep was right; worth twice its credit |
 | 11 | `74913e7` | row and scoreRows mask themselves | 46376777388 | +0.01% [−0.27,+0.29] | −0.10% flat | masking bought nothing |
-| 12 | `dea7479` | C3: the table base in a register | pending | | | |
+| 12 | `dea7479` | C3: the table base in a register | 46399075754 | −0.03% [−0.80,+0.74] | +0.13% [−0.44,+0.70] | the revert was made on noise |
 | 13 | `2452b8e` | the extension shifts, no rowOfQuery array | 46288414459 | **−1.03% [−1.41,−0.65]** | +0.09% flat | keep was right on aarch64; see below |
 
-Four keeps vindicated, two reverts vindicated, four changes that bought nothing. The error of the old
-three-round readings has no consistent direction: it understated rows 9, 10 and 13 and invented rows 5, 6,
-8 and 11 out of noise.
+Four keeps vindicated, two reverts vindicated, five changes that bought nothing. The error of the old
+three-round readings has no consistent direction: it understated rows 9, 10 and 13 and invented rows 5, 6, 8,
+11 and 12 out of noise.
 
 ## The cells that are not what they look like
 
@@ -99,6 +99,13 @@ the shape of a saving that is off the critical path.
 On the AVX-512 Xeon every sign flips. One sample, so it settles nothing, but it is the only counter
 evidence that the branchless form may cost on the 512-bit build, and it is the one thing here worth a
 deliberate measurement.
+
+**Row 12, the table base in a register: nothing, in time or in counters.** Three N2 jobs give instructions
+−0.18%, +1.86%, −0.41% and cycles +0.50%, +2.71%, −0.70%; the arm-1 job is an outlier in every counter at
+once (+8.82% backend stalls), which is a contaminated host, not an effect. The two x86 jobs sit at ±0.13%
+on instructions. Nothing here is a signal, which matches all six timing cells. This row is the only one
+whose original figure (+0.93 / +0.63) led to a **revert** of a change that is in fact neutral: the revert
+cost nothing, but its stated reason was noise.
 
 **Row 11, row and scoreRows mask themselves: the largest instruction saving that bought nothing at all.**
 On all three N2 jobs, branches −4.56%, −4.74%, −4.77% and instructions −1.38%, −1.56%, −1.35% — one branch
