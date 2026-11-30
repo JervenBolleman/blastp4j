@@ -28,12 +28,18 @@ class BatchWordFinderTest {
 
 	@Test
 	void theCharCopyReadsTheNarrowEntries() {
-		// A table whose narrow entries are all 0: if the copy reads them, it finds other alignments than the int scan.
+		// A table whose narrow offsets are all 0: if the copy reads them, it finds other alignments than the int scan.
+		// Only the offsets, the even lanes of the interleave: the queries beside them stay as they are, since a hit
+		// of the wrong query would send the finder past the end of that query rather than to another alignment.
 		Random random = new Random(5);
 		byte[][] queries = queries(random, 24, 300);
 		BatchWordFinder.Table t = table(queries);
-		BatchWordFinder.Table wrong = new BatchWordFinder.Table(t.start(), t.entry(), new char[t.narrow().length],
-				t.query(), t.base(), t.size(), t.cells());
+		char[] zeroed = t.narrow().clone();
+		for (int k = 0; k < zeroed.length; k += 2) {
+			zeroed[k] = 0;
+		}
+		BatchWordFinder.Table wrong = new BatchWordFinder.Table(t.start(), t.entry(), zeroed,
+				t.base(), t.size(), t.cells());
 		LookupTable[] tables = tables(queries);
 		SeedParameters[] parameters = parameters(queries.length);
 		BatchScan copy = BatchWordFinder.of(queries, tables, parameters, wrong);

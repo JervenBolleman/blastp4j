@@ -37,21 +37,21 @@ import swiss.sib.blastp4j.util.LruCache;
 public final class BatchWordFinder implements BatchScan {
 	/**
 	 * The queries' lookup tables merged: the hits of word {@code w} are entries {@code [start[w], start[w + 1])}, by
-	 * query and then as in that query's table. An entry is the offset in the concatenation, {@code base[i]} plus the
-	 * query offset, so the diagonal of a hit at subject position {@code s} is {@code (entry - s) & (size - 1)};
-	 * {@code query[k]} is the query of entry {@code k}, read only for hits that go on to the two-hit logic. A char:
-	 * it is an index into a batch, not an offset into the concatenation, so it never needs the width {@code entry} does.
+	 * query and then as in that query's table. Entry {@code k} is the pair {@code entry[2 k]}, the offset in the
+	 * concatenation ({@code base[i]} plus the query offset, so the diagonal of a hit at subject position {@code s}
+	 * is {@code (entry - s) & (size - 1)}), and {@code entry[2 k + 1]}, the query it belongs to, read only for hits
+	 * that go on to the two-hit logic. The two were separate arrays until the interleave was measured.
 	 * {@code size} is the length of the diagonal array.
 	 * <p>
-	 * {@code narrow} holds the same entries as chars, half the memory the scan reads, when the concatenation is
+	 * {@code narrow} holds the same pairs as chars, half the memory the scan reads, when the concatenation is
 	 * shorter than 65,536 letters (BLAST's batches are about 10,000), and is null otherwise: the scan's copy for such a
 	 * table reads it ({@link BatchWordFinder#of}).
 	 * <p>
 	 * {@code cells} is what the scan reads first: {@code cells[2 * w]} is {@code start[w]} and {@code cells[2 * w + 1]}
-	 * the word's first entry (0 for a word without hits), so that the start and the first entry are one cache line
+	 * the word's first offset (0 for a word without hits), so that the start and the first entry are one cache line
 	 * rather than two, as BLAST's backbone cells hold their first hits (as {@link CompressedTable#cells}). 256 KB.
 	 */
-	public record Table(int[] start, int[] entry, char[] narrow, char[] query, int[] base, int size, int[] cells) {
+	public record Table(int[] start, int[] entry, char[] narrow, int[] base, int size, int[] cells) {
 		public static Table of(byte[][] queries, LookupTable[] tables, int window) {
 			final int n = queries.length;
 			// BLAST's context offsets (s_QueryInfo_SetContext): one separator after each query that is not empty.
@@ -67,7 +67,8 @@ public final class BatchWordFinder implements BatchScan {
 			if (length + window > 1 << 30) {
 				throw new IllegalArgumentException("a batch of " + n + " queries is too long: " + length);
 			}
-			// query holds the index of a query within the batch, so a char is enough for any batch BLAST would make:
+			// The odd entries hold the index of a query within the batch, so narrow's chars are enough for any batch
+			// BLAST would make:
 			// its batches are 10,000 residues (QueryBatches.BLASTP_BATCH_SIZE) and a query that counts has at least
 			// one. Empty queries add none of that length, so the bound is checked rather than assumed.
 			if (n > Character.MAX_VALUE) {
@@ -77,35 +78,36 @@ public final class BatchWordFinder implements BatchScan {
 			for (LookupTable t : tables) {
 				total += t.offsets().length;
 			}
-			// entry has one more, unused: the scan reads the entry after each one (see find).
-			final int[] start = new int[LookupTable.WORDS + 1], entry = new int[total + 1];
-			final char[] query = new char[total];
+			// entry has one pair more, unused: the scan reads the entry after each one (see find).
+			final int[] start = new int[LookupTable.WORDS + 1], entry = new int[2 * (total + 1)];
 			int k = 0;
 			for (int w = 0; w < LookupTable.WORDS; w++) {
 				start[w] = k;
 				for (int i = 0; i < n; i++) {
 					final int[] ts = tables[i].start(), to = tables[i].offsets();
 					for (int j = ts[w]; j < ts[w + 1]; j++) {
-						query[k] = (char) i;
-						entry[k++] = base[i] + to[j];
+						entry[2 * k] = base[i] + to[j];
+						entry[2 * k + 1] = i;
+						k++;
 					}
 				}
 			}
 			start[LookupTable.WORDS] = k;
 			char[] narrow = null;
 			if (length <= Character.MAX_VALUE) {
-				narrow = new char[total + 1];
-				for (int j = 0; j < total; j++) {
+				narrow = new char[2 * (total + 1)];
+				for (int j = 0; j < 2 * total; j++) {
 					narrow[j] = (char) entry[j];
 				}
 			}
 			final int[] cells = new int[2 * LookupTable.WORDS + 1];
 			for (int w = 0; w < LookupTable.WORDS; w++) {
-				cells[2 * w] = start[w];
-				cells[2 * w + 1] = start[w] < start[w + 1] ? entry[start[w]] : 0;
+				// Doubled: the scan's index is into the pairs, so that it needs no shift of its own.
+				cells[2 * w] = 2 * start[w];
+				cells[2 * w + 1] = start[w] < start[w + 1] ? entry[2 * start[w]] : 0;
 			}
-			cells[2 * LookupTable.WORDS] = start[LookupTable.WORDS];
-			return new Table(start, entry, narrow, query, base, WordFinder.diagonals((int) length, window), cells);
+			cells[2 * LookupTable.WORDS] = 2 * start[LookupTable.WORDS];
+			return new Table(start, entry, narrow, base, WordFinder.diagonals((int) length, window), cells);
 		}
 	}
 
@@ -265,7 +267,6 @@ public final class BatchWordFinder implements BatchScan {
 			diagOffset = window;
 		}
 		final int[] cells = table.cells(), entry = table.entry(), base = table.base();
-		final char[] query = table.query();
 		final char[] d = diags;
 		final int[] later = rest;
 		final int diagMask = this.diagMask;
@@ -286,7 +287,8 @@ public final class BatchWordFinder implements BatchScan {
 				// which is register pressure and not a check. Of the 32 bounds checks left in the method, 13 reload
 				// a length, and none of those is this one.
 				int e = cells[cell + 1];
-				for (int k = cells[cell]; k < end; k++) {
+				// By pairs: k indexes entry, so the offset is entry[k] and the query entry[k + 1].
+				for (int k = cells[cell]; k < end; k += 2) {
 					// The usual hits, decided from the entry: the diagonal's last hit is a window or more back, so
 					// this one replaces it, or it overlaps this one, which is then ignored. Only hits to extend and
 					// hits on an extended diagonal go to the query's finder.
@@ -308,18 +310,20 @@ public final class BatchWordFinder implements BatchScan {
 						later[r + 1] = e;
 						r += 2;
 					} else {
-						final int i = query[k];
+						// In a local, so that the copy for narrow entries reads it as a char (see narrowEntries).
+						final int qk = k + 1;
+						final int i = entry[qk];
 						final int next = f[i].next(residues, start, length, e - base[i], s, out[i], wide(state), offset);
 						// The diagonal again from the entry, so that it need not be kept across the call.
 						d[(entry[k] - s) & diagMask & (d.length - 1)] = narrow(next);
 					}
-					// As entry[next], not entry[k + 1], so that the copy for narrow entries reads it as a char.
-					final int next = k + 1;
+					// As entry[next], not entry[k + 2], so that the copy for narrow entries reads it as a char.
+					final int next = k + 2;
 					e = entry[next];
 				}
 				if (DEFER) {
 					for (int j = 0; j < r; j += 2) {
-						final int h = later[j], i = query[h], eh = later[j + 1];
+						final int h = later[j] + 1, i = entry[h], eh = later[j + 1];
 						final int diag = (eh - s) & diagMask & (d.length - 1);
 						d[diag] = narrow(f[i].next(residues, start, length, eh - base[i], s, out[i], wide(d[diag]), offset));
 					}
@@ -350,7 +354,6 @@ public final class BatchWordFinder implements BatchScan {
 	 */
 	void findLong(byte[] residues, int start, int length, List<UngappedHsp>[] out) {
 		final int[] start0 = table.start(), entry = table.entry(), base = table.base();
-		final char[] query = table.query();
 		if (wide == null) {
 			wide = new int[diags.length];
 		} else {
@@ -360,8 +363,10 @@ public final class BatchWordFinder implements BatchScan {
 		final int offset = window;
 		for (int s = 0; s <= length - LookupTable.WORD_SIZE; s++) {
 			final int word = LookupTable.word(residues, start + s);
-			for (int k = start0[word], end = start0[word + 1]; k < end; k++) {
-				final int i = query[k], e = entry[k], diag = (e - s) & (d.length - 1);
+			for (int k = 2 * start0[word], end = 2 * start0[word + 1]; k < end; k += 2) {
+				// In a local, as in find: the copy for narrow entries rewrites only this shape.
+				final int kq = k + 1;
+				final int i = entry[kq], e = entry[k], diag = (e - s) & (d.length - 1);
 				d[diag] = finders[i].next(residues, start, length, e - base[i], s, out[i], d[diag], offset);
 			}
 		}
