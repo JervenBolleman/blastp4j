@@ -7,24 +7,29 @@
 # blastp-fast's results; fastref is fastblastp from REF_JAR. These three search FAST_QUERY (default QUERY): blastp-fast
 # is so much faster that it needs more queries for a search long enough to leave the JIT's warm-up behind.
 #
-# 1. ROUNDS timing rounds (default 5), the chosen systems interleaved in each round (/usr/bin/time: wall, user, sys).
+# 1. ROUNDS timing rounds (default 5), the chosen systems interleaved in each round (/usr/bin/time: wall, user, sys,
+#    involuntary and voluntary context switches, and the seconds the hypervisor took from the whole machine while the
+#    round ran).
 #    BASELINE_ROUNDS (default ROUNDS) of them time blast, blastfast and almost as well; later rounds time only the
 #    code under test (jvm, ref, fast, fastref). A verdict is the ratio of two of those within one round, and BLAST+
 #    repeats to about a third of a percent, so rounds beyond the first few buy it nothing and cost as much as the
 #    ones that do buy something.
 # 2. One perf stat run per system (instructions, cycles, branches, branch misses, and the stall and cache-refill
 #    events this machine's perf knows, as on the Neoverse-N2 or Intel cores), after all timing rounds; skipped where
-#    perf has no hardware counters.
+#    perf has no hardware counters, which is every hosted x86-64 runner.
 # 3. For each of jvm, almost and fast chosen, one run with async-profiler (CPU samples, flame graph in
 #    <system>-profile.html), and one that prints the machine code of the seed, align and compo packages with the
 #    samples of each instruction (<system>-machcode.txt).
 # Every output is compared with the first one written of its task (BLAST+'s when blast, or blastfast, is chosen):
 # blastfast, fast and fastref with each other, the others with each other.
 #
-# DIAGNOSTICS=false stops after the timing rounds: steps 2 and 3 each run every system once more, so together they
-# cost about as much as all the rounds, and a run whose point is the wall times does not need them.
+# DIAGNOSTICS=false stops after step 2: step 3 runs every system twice more, which costs about as much as all the
+# rounds, and a run whose point is the wall times does not need it. COUNTERS=false drops step 2 as well; it follows
+# DIAGNOSTICS unless it is set, and DIAGNOSTICS=true turns it on. They are separate because they do not cost the
+# same: step 2 is one search a system where the counters exist and nothing at all where they do not, so every
+# repeat of a comparison run can afford it, and one job's counters are a single sample where three are a spread.
 #
-# Settings (environment): QUERY, DB, THREADS (8), ROUNDS (5), BASELINE_ROUNDS (ROUNDS), DIAGNOSTICS (true), OUT (target/compare), BLASTP (blastp on PATH),
+# Settings (environment): QUERY, DB, THREADS (8), ROUNDS (5), BASELINE_ROUNDS (ROUNDS), DIAGNOSTICS (true), COUNTERS (DIAGNOSTICS), OUT (target/compare), BLASTP (blastp on PATH),
 # TIME (GNU time, for -o and -f; default /usr/bin/time, on macOS gtime from Homebrew's gnu-time), JAVA_HOME or JAVA, NATIVE (the native executable, needed for native), ASYNC_PROFILER (libasyncProfiler.so; without
 # it the profile run is skipped). The JVM runs the jar built by "mvn package", with this machine's options from
 # bin/jvm.options (as bin/blastp4j). ref runs another build's jar, REF_JAR, with the options of that build's tree,
@@ -38,6 +43,8 @@ THREADS="${THREADS:-8}"
 ROUNDS="${ROUNDS:-5}"
 BASELINE_ROUNDS="${BASELINE_ROUNDS:-$ROUNDS}"
 DIAGNOSTICS="${DIAGNOSTICS:-true}"
+COUNTERS="${COUNTERS:-$DIAGNOSTICS}"
+if [ "$DIAGNOSTICS" = true ]; then COUNTERS=true; fi
 OUT="${OUT:-$HERE/target/compare}"
 BLASTP="${BLASTP:-blastp}"
 JAVA="${JAVA:-${JAVA_HOME:+$JAVA_HOME/bin/}java}"
@@ -101,66 +108,100 @@ search() {
 	fi
 }
 
+# The seconds the hypervisor took from this whole machine, from the steal column of /proc/stat (field 9 of the "cpu"
+# line, in clock ticks over all CPUs). A hosted runner is a virtual machine: a round can lose time to the host
+# without that time showing in its own user or sys, and a round that lost a lot of it is a round to distrust. Unlike
+# every hardware counter here this one needs no PMU, so it is the same measurement on both architectures -- it is
+# all the x86-64 runners can say about where their cycles went. Empty where there is no /proc/stat (macOS).
+TICK=$(getconf CLK_TCK 2>/dev/null || echo 100)
+steal_seconds() { awk -v t="$TICK" '$1 == "cpu" { printf "%.2f", $9 / t }' /proc/stat 2>/dev/null; }
+# " steal=<seconds>s" since the reading in $1, or nothing if either reading failed.
+steal_since() {
+	local b
+	b=$(steal_seconds)
+	if [ -n "$1" ] && [ -n "$b" ]; then
+		awk -v a="$1" -v b="$b" 'BEGIN { printf " steal=%.2fs", b - a }'
+	fi
+}
+
 echo "systems: ${SYSTEMS[*]}; query $QUERY (blastp-fast: $FAST_QUERY); db $DB; $THREADS threads; output in $OUT"
-echo "== timing, $ROUNDS rounds (wall s, user s, sys s)$([ "$BASELINE_ROUNDS" != "$ROUNDS" ] && echo ", $BASELINE_ROUNDS of them for blast, blastfast and almost")"
+echo "== timing, $ROUNDS rounds (wall s, user s, sys s, involuntary and voluntary context switches, steal s)$([ "$BASELINE_ROUNDS" != "$ROUNDS" ] && echo ", $BASELINE_ROUNDS of them for blast, blastfast and almost")"
 for r in $(seq 1 "$ROUNDS"); do
 	for s in "${SYSTEMS[@]}"; do
 		# The baselines drop out after BASELINE_ROUNDS; the code under test goes on to ROUNDS.
 		if [ "$r" -gt "$BASELINE_ROUNDS" ]; then
 			case $s in blast | blastfast | almost) continue ;; esac
 		fi
-		search "$s" "time-$s-$r" "$TIME" -o "$OUT/time-$s-$r.txt" -f "%e %U %S"
-		echo "round $r $s: $(cat "$OUT/time-$s-$r.txt") ($SAME)"
+		# %c and %w are the involuntary and voluntary context switches: free in the format string, and together
+		# with the steal seconds they say how much of a round's spread was the machine rather than the code.
+		steal=$(steal_seconds)
+		search "$s" "time-$s-$r" "$TIME" -o "$OUT/time-$s-$r.txt" -f "%e %U %S %c %w"
+		echo "round $r $s: $(cat "$OUT/time-$s-$r.txt")$(steal_since "$steal") ($SAME)"
 	done
 done
 for s in "${SYSTEMS[@]}"; do
 	echo "$s median wall: $(cat "$OUT"/time-"$s"-*.txt | cut -d' ' -f1 | sort -n | awk '{a[NR]=$1} END{print (NR%2 ? a[(NR+1)/2] : (a[NR/2]+a[NR/2+1])/2) " s"}')"
 done
 
-# Everything below is diagnosis rather than measurement: one perf stat run, one profile run and one machine-code run
-# per system, each a whole search again. A verdict is read from the timing rounds above, so a run that only needs the
-# numbers can leave these out and spend the time on more rounds instead.
+# The counters, before the diagnostics gate: one perf stat run a system where this machine has hardware counters,
+# and nothing but the probe where it has none, so a repeat that skips the diagnostics can still afford them. Three
+# jobs counting is a spread over three machines; one job counting is a number with no error bar on it.
+if [ "$COUNTERS" != true ]; then
+	echo "== perf stat skipped (COUNTERS=$COUNTERS)"
+else
+	echo "== perf stat"
+	# Virtual machines often have no hardware counters; perf then reports them as not supported, and the steal
+	# seconds and context switches of the timing rounds above are then all this machine can say about itself.
+	# The core's own events (from perf's tables for it), each kept only where perf counts it: not 0 over a loop of a
+	# million steps (the ARM runner's VM gives 0 for the events it does not pass on). These are the Neoverse-N2's names,
+	# which is the only runner that counts anything: frontend and backend stalls, L1D and L2 refills, last-level read
+	# misses, L1D accesses. Of them the N2's VM passes on four; the rest are kept because a future runner may.
+	#
+	# l1d_cache counts the L1D accesses, which is what tests the load-pipeline hypothesis: the audit of
+	# docs/experiments-remeasured-at-n42.md found that on the N2 every change that removed or narrowed a LOAD was worth
+	# about a percent while the L1 fill traffic is a fortieth of what the memory system could carry, so the question is
+	# whether the loads saturate the pipeline. They do not: run 46499101626 gave 0.82 accesses per cycle, about 41% of
+	# what the core can issue. stall_backend_mem, which would split the backend stalls, is one of the events this VM does
+	# not pass on.
+	#
+	# The probe once also asked for ld_spec and st_spec, and for Intel's idq_uops_not_delivered, cycle_activity.*,
+	# l1d.replacement, l2_rqsts.miss, longest_lat_cache.miss and mem_inst_retired.*. None of them can ever be collected
+	# here and they are dropped: the N2's VM does not expose the first two, and the x86 runners have no PMU at all, so
+	# the probe above gates every Intel event out before it is used. They cost a few seconds of probing per job and
+	# returned nothing in any run.
+	EXTRA=()
+	if perf stat -x, -e cycles:u -o "$OUT/perf-check.txt" -- true 2>"$OUT/perf-check.err" && grep -q '^[0-9]' "$OUT/perf-check.txt"; then
+		for e in stall_frontend stall_backend stall_backend_mem l1d_cache_refill l2d_cache_refill ll_cache_miss_rd \
+			l1d_cache; do
+			if perf stat -x, -e "$e:u" -o "$OUT/perf-check-$e.txt" -- awk 'BEGIN { for (i = 0; i < 1e6; i++) a[i % 4096] += i }' \
+				2>/dev/null && grep -q '^[1-9]' "$OUT/perf-check-$e.txt"; then
+				EXTRA+=("$e:u")
+			fi
+		done
+		echo "events of this core: ${EXTRA[*]:-none}"
+		EVENTS=$(IFS=,; echo "instructions:u,cycles:u,branches:u,branch-misses:u${EXTRA[*]:+,${EXTRA[*]}}")
+		for s in "${SYSTEMS[@]}"; do
+			search "$s" "perf-$s" perf stat -x, -e "$EVENTS" -o "$OUT/perf-$s.txt" --
+			echo "$s: $(awk -F, 'NR>1 && $1 ~ /^[0-9]/{printf "%s=%.1fG ", $3, $1/1e9}' "$OUT/perf-$s.txt")($SAME)"
+		done
+	else
+		# Which happens on most hosted x86-64 runners, though not on all of them: of the CPU models GitHub has
+		# given this repository, the Intel Xeon 6975P-C passes a PMU through and the AMD EPYC 7763, 9V74 and 9V45
+		# and the Xeon Platinum 8573C and 8370C do not. What perf said and which event sources the kernel exposes
+		# are printed with it, so that a missing PMU is told apart from a gated one and a runner that gains one is
+		# noticed in the next report rather than skipped quietly.
+		echo "skipped: no hardware counters (perf stat -e cycles:u)"
+		echo "perf said: $({ cat "$OUT/perf-check.err"; grep -hv '^#' "$OUT/perf-check.txt"; } 2>/dev/null | tr -s ' \t\n' ' ' | cut -c1-200)"
+		echo "event sources: $(ls /sys/bus/event_source/devices/ 2>/dev/null | tr '\n' ' ')"
+	fi
+fi
+
+# Everything below is diagnosis rather than measurement: a profile run and a machine-code run per JVM system, each a
+# whole search again, which together cost about as much as all the timing rounds. A verdict is read from the rounds
+# above, so a run that only needs the numbers can leave these out and spend the time on more rounds instead.
 if [ "$DIAGNOSTICS" != true ]; then
 	echo "== diagnostics skipped (DIAGNOSTICS=$DIAGNOSTICS)"
 	exit 0
-fi
-
-echo "== perf stat"
-# Virtual machines often have no hardware counters; perf then reports them as not supported.
-# The core's own events (from perf's tables for it), each kept only where perf counts it: not 0 over a loop of a
-# million steps (the ARM runner's VM gives 0 for the events it does not pass on). These are the Neoverse-N2's names,
-# which is the only runner that counts anything: frontend and backend stalls, L1D and L2 refills, last-level read
-# misses, L1D accesses. Of them the N2's VM passes on four; the rest are kept because a future runner may.
-#
-# l1d_cache counts the L1D accesses, which is what tests the load-pipeline hypothesis: the audit of
-# docs/experiments-remeasured-at-n42.md found that on the N2 every change that removed or narrowed a LOAD was worth
-# about a percent while the L1 fill traffic is a fortieth of what the memory system could carry, so the question is
-# whether the loads saturate the pipeline. They do not: run 46499101626 gave 0.82 accesses per cycle, about 41% of
-# what the core can issue. stall_backend_mem, which would split the backend stalls, is one of the events this VM does
-# not pass on.
-#
-# The probe once also asked for ld_spec and st_spec, and for Intel's idq_uops_not_delivered, cycle_activity.*,
-# l1d.replacement, l2_rqsts.miss, longest_lat_cache.miss and mem_inst_retired.*. None of them can ever be collected
-# here and they are dropped: the N2's VM does not expose the first two, and the x86 runners have no PMU at all, so
-# the probe above gates every Intel event out before it is used. They cost a few seconds of probing per job and
-# returned nothing in any run.
-EXTRA=()
-if perf stat -x, -e cycles:u -o "$OUT/perf-check.txt" -- true 2>/dev/null && grep -q '^[0-9]' "$OUT/perf-check.txt"; then
-	for e in stall_frontend stall_backend stall_backend_mem l1d_cache_refill l2d_cache_refill ll_cache_miss_rd \
-		l1d_cache; do
-		if perf stat -x, -e "$e:u" -o "$OUT/perf-check-$e.txt" -- awk 'BEGIN { for (i = 0; i < 1e6; i++) a[i % 4096] += i }' \
-			2>/dev/null && grep -q '^[1-9]' "$OUT/perf-check-$e.txt"; then
-			EXTRA+=("$e:u")
-		fi
-	done
-	echo "events of this core: ${EXTRA[*]:-none}"
-	EVENTS=$(IFS=,; echo "instructions:u,cycles:u,branches:u,branch-misses:u${EXTRA[*]:+,${EXTRA[*]}}")
-	for s in "${SYSTEMS[@]}"; do
-		search "$s" "perf-$s" perf stat -x, -e "$EVENTS" -o "$OUT/perf-$s.txt" --
-		echo "$s: $(awk -F, 'NR>1 && $1 ~ /^[0-9]/{printf "%s=%.1fG ", $3, $1/1e9}' "$OUT/perf-$s.txt")($SAME)"
-	done
-else
-	echo "skipped: no hardware counters (perf stat -e cycles:u)"
 fi
 
 # The JVM programs of this jar (blastp4j, almostblastp, fastblastp) chosen, each profiled the same way.

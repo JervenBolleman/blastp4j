@@ -268,6 +268,19 @@ def job_cells(jobs):
     return out
 
 
+def pooled_counters(per_job):
+    """Every job's perf stat counts of a cell, {system: {event: [count, one per job that counted it]}}. Each repeat
+    of a cell counts, not the first alone, so an event has as many values as the cell had jobs with hardware
+    counters; the table reads its ratios from their means, and summary.json keeps the values themselves, which is
+    where a spread of a counter over machines comes from."""
+    out = {}
+    for counters in per_job:
+        for system, events in counters.items():
+            for event, value in events.items():
+                out.setdefault(system, {}).setdefault(event, []).append(value)
+    return out
+
+
 def merged_rounds(per_job):
     """The rounds of a cell's jobs, concatenated per system, so that a verdict is read from all of them."""
     out = {}
@@ -283,10 +296,12 @@ def run(out, jobs):
     for (arch, _cpu), group in sorted(job_cells(jobs).items()):
         job, m = group[0]
         searches = [read(os.path.join(j, "full-search.txt")) for j, _ in group]
-        search = searches[0]
-        wall, counters, _ = full_search(search)
-        identical = all(full_search(t)[2] for t in searches)
-        blast, jvm = counters.get("blast", {}), counters.get("jvm", {})
+        searched = [full_search(t) for t in searches]
+        wall = searched[0][0]
+        identical = all(i for _, _, i in searched)
+        counters = pooled_counters([c for _, c, _ in searched])
+        mean = {s: {e: statistics.mean(v) for e, v in es.items()} for s, es in counters.items()}
+        blast, jvm = mean.get("blast", {}), mean.get("jvm", {})
         parsed = [search_rounds(t) for t in searches]
         rounds, tested = merged_rounds([r for r, _ in parsed]), parsed[0][1]
         # The table's wall times are the medians of every round of the cell, not of the first repeat's alone.
@@ -315,7 +330,7 @@ def run(out, jobs):
             "identical": identical, "profile": profiles.get("jvm", ""),
             "proteome": m.get("Proteome", ""),
             "jvm_commit": tested.get("jvm") or code_hash(m.get("Code", "")), "ref_commit": tested.get("ref", ""),
-            "rounds": rounds,
+            "rounds": rounds, "counters": counters,
         }
         rows.append(row)
         link = " ".join(f'<a href="{html.escape(p)}">{"flame graph" if s == "jvm" else s}</a>' for s, p in profiles.items())

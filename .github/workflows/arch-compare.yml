@@ -9,9 +9,11 @@
 # model) -- a repeat that landed on another CPU model stays a row of its own, since the x86-64 runners vary. One
 # paired measurement of a cell resolves about 1.8% at two standard deviations, which is the size of the differences
 # this repository looks for, so a verdict needs the rounds of several jobs and not of one (docs/measurement-power.md).
-# Steps 1 and 2 and the diagnostic passes of step 3 run on the first repeat alone, and not at all when DIAGNOSTICS is
-# false: each of them runs every system a whole search again, so together they cost about as much as all the timing
-# rounds, and they are for understanding a result rather than for reaching one. BASELINE_ROUNDS likewise times BLAST+
+# Steps 1 and 2 and the profile and machine-code passes of step 3 run on the first repeat alone, and not at all when
+# DIAGNOSTICS is false: each of them runs every system a whole search again, so together they cost about as much as
+# all the timing rounds, and they are for understanding a result rather than for reaching one. The perf stat pass of
+# step 3 runs in every repeat (COUNTERS), because its counts are numbers to compare and one job's are a single
+# sample; it costs a tenth of a job where there are counters and nothing where there are none. BASELINE_ROUNDS likewise times BLAST+
 # and almostblastp for fewer rounds than the code under test, because BLAST+ repeats to about a third of a percent
 # and rounds past the first few tell nothing new about it.
 #
@@ -215,6 +217,11 @@ jobs:
       # The diagnostic passes cost about as much as all the timing rounds, and one job's worth of them says
       # everything the others' would: the first repeat runs them, the rest spend the time on rounds instead.
       DIAGNOSTICS: ${{ matrix.repeat == 1 && (inputs.diagnostics || 'true') || 'false' }}
+      # The perf stat pass is not one of them. It is a tenth of a job on the AArch64 runner and nothing at all on the
+      # x86-64 one, which has no PMU for it to read, and unlike the profile and machine-code passes its result is a
+      # number to compare rather than a listing to read: one job gives it no error bar, three give it one. So every
+      # repeat counts, and REPEATS paired counts of a cell come out of a run instead of one.
+      COUNTERS: ${{ inputs.diagnostics || 'true' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -452,7 +459,7 @@ jobs:
               echo "jvm: $(git rev-parse --short HEAD), ref: $(git -C ../reference rev-parse --short HEAD)"
             fi
             QUERY=../data/queries.fasta FAST_QUERY=../data/fast-queries.fasta DB=../data/blastdb/sprot THREADS="$(nproc)" \
-              ROUNDS="$ROUNDS" BASELINE_ROUNDS="$BASELINE_ROUNDS" DIAGNOSTICS="$DIAGNOSTICS" OUT=target/compare \
+              ROUNDS="$ROUNDS" BASELINE_ROUNDS="$BASELINE_ROUNDS" DIAGNOSTICS="$DIAGNOSTICS" COUNTERS="$COUNTERS" OUT=target/compare \
               ASYNC_PROFILER="$(cd .. && pwd)/async-profiler/lib/libasyncProfiler.so" bin/compare-blastp.sh "${systems[@]}" \
               || echo "compare-blastp.sh exited $?" >"$RUNNER_TEMP/compare.failed"
             } | tee "$REPORT/full-search.txt"
