@@ -86,19 +86,16 @@ public final class WordFinder implements WordScan {
 	static final int EXTENDED = 1 << 30;
 	/**
 	 * Whether the ungapped extensions track their best score without a branch on a new maximum (a select instead, which
-	 * the predictor need not learn), so that only the X-drop exit branches. On AArch64 only until now: on the runners
-	 * (654b5e5, run 42000813261) that took 0.8% less wall time on the Neoverse-N2, with 6% fewer branch misses, and
-	 * 1.8% more on x86-64 (an EPYC 9V74).
+	 * the predictor need not learn), so that only the X-drop exit branches: on AArch64 only. On the runners (654b5e5,
+	 * run 42000813261) that took 0.8% less wall time on the Neoverse-N2, with 6% fewer branch misses, and 1.8% more on
+	 * x86-64 (an EPYC 9V74).
 	 * <p>
-	 * That x86-64 verdict is being remeasured, because every part of it has since changed. It came from one run of
-	 * the 500-query bean workload, which the human proteome replaced on 2026-11-22, and a single run resolves about
-	 * 1.8% at two standard deviations (docs/measurement-power.md), so it could not tell 1.8% from nothing. It was
-	 * measured on an EPYC 9V74, which has no PMU; the Xeon 6975P-C, which does, says this method's extensions carry
-	 * 35.9% of the program's branch misses. Of those the max update is about 6%, which is what the N2 measured when
-	 * it stopped branching on it. And the extensions are long enough for it to matter: 21.7 iterations on the left
-	 * and 15.0 on the right, over which the running maximum changes often enough to be near a coin flip.
+	 * Remeasured on x86-64 at e0f3a1e (run 46707417838), because one EPYC is not the whole architecture: +1.85% on an
+	 * EPYC 7763, +3.24% on an EPYC 9V74 and +1.90% on a Xeon 6975P-C, all three 99% confident above zero, and +2.74%
+	 * locally on a Skylake with 10.4% more instructions. The select costs more work than the mispredictions it saves,
+	 * on every x86-64 core measured. The Neoverse-N2 cell was null, as it must be: the flag was already true there.
 	 */
-	static final boolean BRANCH_FREE_MAX = true;
+	static final boolean BRANCH_FREE_MAX = "aarch64".equals(System.getProperty("os.arch"));
 	private final int diagMask;
 	private int diagOffset;
 	// Output of the last extension.
