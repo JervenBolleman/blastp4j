@@ -152,6 +152,21 @@ public final class BatchWordFinder implements BatchScan {
 	 * (a Xeon 6973P-C, same run) and 1.5% more cycles locally (i7-6700HQ).
 	 */
 	static final boolean DEFER = "aarch64".equals(System.getProperty("os.arch"));
+	/**
+	 * How far ahead of the scan to touch the table, in subject positions. The scan's loads form a dependent chain,
+	 * word to {@code cells} to {@code entry} to a diagonal, and the first link is the one that is exposed: the ~19
+	 * entries of a run are independent of each other, so the window covers them, but nothing covers the wait for the
+	 * run's own line of cells. Reading that line {@code AHEAD} positions early starts the miss while the scan is
+	 * still working on the positions between, which is the only part of the chain a touch can hide.
+	 * <p>
+	 * Only the first link: touching {@code entry} as well measured better still, by about four percent of the whole
+	 * search, but in instructions rather than cycles, which a load cannot do. That gain is a C2 compilation outcome
+	 * the extra value happens to reach, not a memory effect; its round-to-round spread is ten times this variant's,
+	 * so a run takes it or leaves it. See the commit for the grid.
+	 */
+	private static final int AHEAD = 16;
+	/** Where the touched value goes, so that C2 cannot drop the load that fetched it. */
+	private int sink;
 
 	/** The queries, their lookup tables and seeding parameters, by query; {@code table} merges the tables. */
 	public BatchWordFinder(byte[][] queries, LookupTable[] tables, SeedParameters[] parameters, Table table) {
@@ -269,10 +284,24 @@ public final class BatchWordFinder implements BatchScan {
 		final int offset = diagOffset, windowL = window, lastL = window - LookupTable.WORD_SIZE - 1;
 		final WordFinder[] f = finders;
 		final int mask = LookupTable.WORDS - 1;
+		final int last = length - LookupTable.WORD_SIZE;
 		if (length >= LookupTable.WORD_SIZE) {
 			int word = (residues[start] << LookupTable.CHAR_BITS) | residues[start + 1];
-			for (int s = 0; s <= length - LookupTable.WORD_SIZE; s++) {
+			// The same roll, AHEAD positions on: the word of position s + AHEAD, whose line of cells is touched
+			// below. A second roller rather than a ring buffer of the words already rolled; the ring measured the
+			// same within noise and costs an array.
+			int ahead = AHEAD <= last ? (residues[start + AHEAD] << LookupTable.CHAR_BITS) | residues[start + AHEAD + 1]
+					: 0;
+			int touched = 0;
+			for (int s = 0; s <= last; s++) {
 				word = ((word << LookupTable.CHAR_BITS) | residues[start + s + 2]) & mask;
+				final int a = s + AHEAD;
+				if (a <= last) {
+					ahead = ((ahead << LookupTable.CHAR_BITS) | residues[start + a + 2]) & mask;
+					// The run's index, which is the first link of the chain. A word without hits has an empty run,
+					// whose line is still there to read.
+					touched += cells[2 * ahead];
+				}
 				int r = 0;
 				// The word's first entry from its own line of cells, the others from entry.
 				final int cell = 2 * word, end = cells[cell + 2];
@@ -325,6 +354,7 @@ public final class BatchWordFinder implements BatchScan {
 					}
 				}
 			}
+			sink += touched;
 		}
 		diagOffset += length + window;
 	}
