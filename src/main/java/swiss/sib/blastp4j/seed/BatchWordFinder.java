@@ -144,10 +144,6 @@ public final class BatchWordFinder implements BatchScan {
 	 * other hits, where {@link #DEFER} says so: a call in the loop over the hits keeps the loop's values on the stack
 	 * (C2 has no callee-saved registers). The hits of one position are on different diagonals, so their order does not
 	 * matter, except among those that go to the finders, which keep theirs.
-	 * <p>
-	 * Two ints per hit: the entry's index and the entry itself, which the scan has in a register when it defers the
-	 * hit, so that the loop over them reads it from here rather than from {@code entry} again. Twice the longest
-	 * word's hits, since a position's hits are one word's.
 	 */
 	private final int[] rest;
 	/**
@@ -175,7 +171,7 @@ public final class BatchWordFinder implements BatchScan {
 		for (int w = 0; w < LookupTable.WORDS; w++) {
 			longest = Math.max(longest, table.start()[w + 1] - table.start()[w]);
 		}
-		rest = new int[2 * longest];
+		rest = new int[longest];
 	}
 
 	/**
@@ -305,10 +301,7 @@ public final class BatchWordFinder implements BatchScan {
 						final int older = (diff - windowL) >> 31; // -1 if the hit overlaps the last one: keep that
 						d[diag] = (char) ((state & older) | ((s + offset) & ~older));
 					} else if (DEFER) {
-						// The entry too: the scan has just read it, and the loop below would read it again.
-						later[r] = k;
-						later[r + 1] = e;
-						r += 2;
+						later[r++] = k;
 					} else {
 						// In a local, so that the copy for narrow entries reads it as a char (see narrowEntries).
 						final int qk = k + 1;
@@ -322,8 +315,11 @@ public final class BatchWordFinder implements BatchScan {
 					e = entry[next];
 				}
 				if (DEFER) {
-					for (int j = 0; j < r; j += 2) {
-						final int h = later[j] + 1, i = entry[h], eh = later[j + 1];
+					for (int j = 0; j < r; j++) {
+						// The pair as the scan found it: the offset at later[j], the query beside it. Both indices
+						// in a local, as in the scan, so that the copy for narrow entries rewrites them (see
+						// narrowEntries); an index expression there would leave an int load on a char array.
+						final int p = later[j], q = p + 1, i = entry[q], eh = entry[p];
 						final int diag = (eh - s) & diagMask & (d.length - 1);
 						d[diag] = narrow(f[i].next(residues, start, length, eh - base[i], s, out[i], wide(d[diag]), offset));
 					}
