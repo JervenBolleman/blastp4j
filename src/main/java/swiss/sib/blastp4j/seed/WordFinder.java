@@ -96,6 +96,18 @@ public final class WordFinder implements WordScan {
 	 * on every x86-64 core measured. The Neoverse-N2 cell was null, as it must be: the flag was already true there.
 	 */
 	static final boolean BRANCH_FREE_MAX = "aarch64".equals(System.getProperty("os.arch"));
+	/**
+	 * How many positions of an ungapped extension are scored between two tests of the X-drop exit. That test is what
+	 * ends the extension, so it is unpredictable by nature, and it is the branch the extension runs most: 21.7
+	 * positions on the left and 15.0 on the right (over 30 queries of the human proteome against Swiss-Prot), each
+	 * with one. A block of four leaves a quarter of them.
+	 * <p>
+	 * The block that trips the X-drop is discarded and scored again one position at a time, which is where the
+	 * extension really ends -- extendRight publishes the index it stopped at, so a block boundary will not do. The
+	 * cost is the positions of that last block scored for nothing, three quarters of a block on average. The max
+	 * update inside a block is the one BRANCH_FREE_MAX chooses, unchanged: this measures the exit alone.
+	 */
+	static final int DROP_BLOCK = 4;
 	private final int diagMask;
 	private int diagOffset;
 	// Output of the last extension.
@@ -410,9 +422,36 @@ public final class WordFinder implements WordScan {
 	/** {@code s_BlastAaExtendLeft} with a start score of 0. */
 	private int extendLeft(byte[] residues, int start, int sOff, int qOff) {
 		final int n = Math.min(sOff, qOff);
-		int best = n + 1, score = 0, maxScore = 0, floor = -xDrop;
+		int best = n + 1, score = 0, maxScore = 0;
 		final int sBase = start + sOff - n, qBase = qOff - n;
-		for (int i = n; i >= 0; i--) {
+		int i = n;
+		while (i - (DROP_BLOCK - 1) >= 0) {
+			final int score0 = score, max0 = maxScore, best0 = best;
+			int dropped = 0;
+			for (int j = 0; j < DROP_BLOCK; j++) {
+				score += PADDED[((query[qBase + i - j] << 5) + residues[sBase + i - j]) & 1023];
+				if (BRANCH_FREE_MAX) {
+					final int m = (maxScore - score) >> 31;
+					best = ((i - j) & m) | (best & ~m);
+					maxScore = Math.max(maxScore, score);
+				} else if (score > maxScore) {
+					maxScore = score;
+					best = i - j;
+				}
+				// The floor is maxScore - xDrop throughout, so the test needs no floor of its own; the sign bit says
+				// this position dropped, and the OR carries it to the end of the block.
+				dropped |= ~(maxScore - xDrop - score);
+			}
+			if (dropped < 0) {
+				score = score0;
+				maxScore = max0;
+				best = best0;
+				break;
+			}
+			i -= DROP_BLOCK;
+		}
+		int floor = maxScore - xDrop;
+		for (; i >= 0; i--) {
 			score += PADDED[((query[qBase + i] << 5) + residues[sBase + i]) & 1023];
 			if (BRANCH_FREE_MAX) {
 				// -1 while score is a new maximum, so that the best offset is a mask and not a branch:
@@ -437,9 +476,32 @@ public final class WordFinder implements WordScan {
 	/** {@code s_BlastAaExtendRight}, continuing from {@code maxScore}. */
 	private int extendRight(byte[] residues, int start, int length, int sOff, int qOff, int maxScore) {
 		final int n = Math.min(length - sOff, query.length - qOff);
-		int best = -1, score = maxScore, i;
+		int best = -1, score = maxScore, i = 0;
+		while (i + DROP_BLOCK <= n) {
+			final int score0 = score, max0 = maxScore, best0 = best;
+			int dropped = 0;
+			for (int j = 0; j < DROP_BLOCK; j++) {
+				score += PADDED[((query[qOff + i + j] << 5) + residues[start + sOff + i + j]) & 1023];
+				if (BRANCH_FREE_MAX) {
+					final int m = (maxScore - score) >> 31;
+					best = ((i + j) & m) | (best & ~m);
+					maxScore = Math.max(maxScore, score);
+				} else if (score > maxScore) {
+					maxScore = score;
+					best = i + j;
+				}
+				dropped |= ~(Math.max(0, maxScore - xDrop) - score);
+			}
+			if (dropped < 0) {
+				score = score0;
+				maxScore = max0;
+				best = best0;
+				break;
+			}
+			i += DROP_BLOCK;
+		}
 		int floor = Math.max(0, maxScore - xDrop);
-		for (i = 0; i < n; i++) {
+		for (; i < n; i++) {
 			score += PADDED[((query[qOff + i] << 5) + residues[start + sOff + i]) & 1023];
 			if (BRANCH_FREE_MAX) {
 				// -1 while score is a new maximum, so that the best offset is a mask and not a branch:
