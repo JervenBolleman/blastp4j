@@ -253,36 +253,33 @@ public final class SemiGappedLanes {
 		if (going.andNot(shrink).and(IntVector.fromArray(S, gapRow, 0).compare(VectorOperators.GE, floorV))
 				.and(bs.compare(VectorOperators.LE, nV)).anyTrue()) {
 			bs.intoArray(tmp, 0);
-			for (int l = 0; l < L; l++) {
-				if (going.laneIsSet(l) && !shrink.laneIsSet(l)) {
-					final int floor = best[l] - xDrop[l], a = ai[l], nl = n[l];
-					int b = tmp[l];
-					for (int g = gapRow[l]; g >= floor && b <= nl; g -= ext, b++) {
-						final int k = (b - a + off - dpBase) * L + l;
-						dpBest[k] = g;
-						dpGap[k] = g - goe;
-					}
-					tmp[l] = b;
+			for (long m = going.andNot(shrink).toLong(); m != 0; m &= m - 1) {
+				final int l = Long.numberOfTrailingZeros(m);
+				final int floor = best[l] - xDrop[l], a = ai[l], nl = n[l];
+				int b = tmp[l];
+				for (int g = gapRow[l]; g >= floor && b <= nl; g -= ext, b++) {
+					final int k = (b - a + off - dpBase) * L + l;
+					dpBest[k] = g;
+					dpGap[k] = g - goe;
 				}
+				tmp[l] = b;
 			}
 			bs = IntVector.fromArray(S, tmp, 0);
 		}
 		final VectorMask<Integer> dead = bs.compare(VectorOperators.LE, nV).and(going);
 		bs.sub(aiV).add(off - dpBase).mul(L).add(IntVector.zero(S).addIndex(1)).intoArray(tmp, 0);
-		for (int l = 0; l < L; l++) {
-			if (dead.laneIsSet(l)) {
-				dpBest[tmp[l]] = MININT;
-				dpGap[tmp[l]] = MININT;
-			}
+		for (long m = dead.toLong(); m != 0; m &= m - 1) {
+			final int l = Long.numberOfTrailingZeros(m);
+			dpBest[tmp[l]] = MININT;
+			dpGap[tmp[l]] = MININT;
 		}
 		bs.add(1, dead).blend(bSizeV, going.not()).intoArray(bSize, 0);
 		if (ended.anyTrue()) {
-			for (int l = 0; l < L; l++) {
-				if (ended.laneIsSet(l)) {
-					finish(l, done);
-					if (size > 0) {
-						start(l, t);
-					}
+			for (long m = ended.toLong(); m != 0; m &= m - 1) {
+				final int l = Long.numberOfTrailingZeros(m);
+				finish(l, done);
+				if (size > 0) {
+					start(l, t);
 				}
 			}
 		}
