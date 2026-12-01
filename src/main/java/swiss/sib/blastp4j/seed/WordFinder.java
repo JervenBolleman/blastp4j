@@ -345,28 +345,29 @@ public final class WordFinder implements WordScan {
 	 * extended to the right. Also called by {@link BatchWordFinder} for a hit that is not just stored.
 	 */
 	int next(byte[] residues, int start, int length, int q, int s, List<UngappedHsp> out, int state, int offset) {
-		if ((state & EXTENDED) != 0) {
-			// Already extended past this hit: skip it; otherwise it starts a new pair.
-			return s + offset >= (state & ~EXTENDED) ? s + offset : state;
-		}
+		final int sp = s + offset;
 		final int last = state - offset;
 		final int diff = s - last;
-		if (diff >= window) {
-			return s + offset;
+		final int x = diff - LookupTable.WORD_SIZE;
+		// One branch decides whether to extend. The four conditions are non-negative exactly when this hit starts a
+		// two-hit pair -- the diagonal not extended (state << 1), the gap at least a word (x) and less than the
+		// window (lastL - x), and the query offset at least the gap, which in a batch says the previous hit was in
+		// this query -- so their OR is non-negative only when every one of them is, as in the scan loops of find and
+		// findBlocks. Where it is not, the four cases that return without extending are a pair of masks below.
+		if (((state << 1) | x | (window - LookupTable.WORD_SIZE - 1 - x) | (q - diff)) >= 0) {
+			int score = extendTwoHit(residues, start, length, last + LookupTable.WORD_SIZE, s, q);
+			if (score >= cutoff) {
+				out.add(new UngappedHsp(hspQuery, hspSubject, hspLength, score, q, s));
+			}
+			return rightExtended ? (lastSubjectOffset - (LookupTable.WORD_SIZE - 1) + offset) | EXTENDED : sp;
 		}
-		if (diff < LookupTable.WORD_SIZE) {
-			return state; // overlaps the previous hit
-		}
-		if (q < diff) {
-			// In a batch, the last hit on the diagonal was in a query before this one in the concatenation: as BLAST
-			// (the check after BSearchContextInfo), this one starts a new pair. Never so for a query alone.
-			return s + offset;
-		}
-		int score = extendTwoHit(residues, start, length, last + LookupTable.WORD_SIZE, s, q);
-		if (score >= cutoff) {
-			out.add(new UngappedHsp(hspQuery, hspSubject, hspLength, score, q, s));
-		}
-		return rightExtended ? (lastSubjectOffset - (LookupTable.WORD_SIZE - 1) + offset) | EXTENDED : s + offset;
+		// An extended diagonal keeps its state until this hit lies beyond the extension; otherwise the state stands
+		// only while the hit overlaps the previous word, and this position replaces it in every other case.
+		final int extended = (state << 1) >> 31;
+		final int behind = (sp - (state & ~EXTENDED)) >> 31;
+		final int overlap = x >> 31;
+		final int keep = (behind & extended) | (overlap & ~extended);
+		return (state & keep) | (sp & ~keep);
 	}
 
 	/**
