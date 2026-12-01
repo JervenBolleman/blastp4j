@@ -122,7 +122,9 @@ def full_search(text):
         if m := re.match(r"(\w+) median wall: ([\d.]+) s", line):
             wall[m.group(1)] = float(m.group(2))
         elif m := re.match(r"(\w+): (instructions:u=.*)", line):
-            counters[m.group(1)] = {k: float(v) for k, v in re.findall(r"([\w-]+):u=([\d.]+)G", m.group(2))}
+            # A dot is part of an event's name: Intel's are idq_uops_not_delivered.cycles_0_uops_deliv.core and
+            # the like, and without the dot here each of them was stored under its last word alone.
+            counters[m.group(1)] = {k: float(v) for k, v in re.findall(r"([\w.-]+):u=([\d.]+)G", m.group(2))}
     identical = "DIFFERENT" not in text and "(identical)" in text
     return wall, counters, identical
 
