@@ -300,7 +300,8 @@ public final class BatchWordFinder implements BatchScan {
 					ahead = ((ahead << LookupTable.CHAR_BITS) | residues[start + a + 2]) & mask;
 					// The run's index, which is the first link of the chain. A word without hits has an empty run,
 					// whose line is still there to read.
-					touched += cells[2 * ahead];
+					final int c = cells[2 * ahead];
+					touched += c + entry[c];
 				}
 				int r = 0;
 				// The word's first entry from its own line of cells, the others from entry.
