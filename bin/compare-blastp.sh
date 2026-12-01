@@ -128,26 +128,26 @@ fi
 echo "== perf stat"
 # Virtual machines often have no hardware counters; perf then reports them as not supported.
 # The core's own events (from perf's tables for it), each kept only where perf counts it: not 0 over a loop of a
-# million steps (the ARM runner's VM gives 0 for the events it does not pass on). The Neoverse-N2's names first, then
-# the nearest ones of Intel's cores (Skylake and later): no uop delivered, no uop executed (any cause, and while a
-# load is outstanding), L1D lines replaced, L2 misses, last-level misses.
+# million steps (the ARM runner's VM gives 0 for the events it does not pass on). These are the Neoverse-N2's names,
+# which is the only runner that counts anything: frontend and backend stalls, L1D and L2 refills, last-level read
+# misses, L1D accesses. Of them the N2's VM passes on four; the rest are kept because a future runner may.
 #
-# ld_spec/st_spec (and Intel's mem_inst_retired) are here to test one hypothesis in particular. The audit of
+# l1d_cache counts the L1D accesses, which is what tests the load-pipeline hypothesis: the audit of
 # docs/experiments-remeasured-at-n42.md found that on the N2 every change that removed or narrowed a LOAD was worth
-# about a percent, and every change that removed branches, mispredictions or arithmetic was worth nothing, while the
-# L1 fill traffic is only a fortieth of what the memory system could carry. That says the limit is the load pipeline
-# rather than bandwidth or capacity, and the counted load operations per cycle are what says it outright. The backend
-# stalls alone cannot: stall_backend_mem, which would split them, is one of the events this VM does not pass on.
+# about a percent while the L1 fill traffic is a fortieth of what the memory system could carry, so the question is
+# whether the loads saturate the pipeline. They do not: run 46499101626 gave 0.82 accesses per cycle, about 41% of
+# what the core can issue. stall_backend_mem, which would split the backend stalls, is one of the events this VM does
+# not pass on.
 #
-# These push the list past the PMU's counters, so perf multiplexes and scales. That costs accuracy, not fairness: a
-# run measures every system the same way, and the verdicts come from the timing rounds above in any case.
+# The probe once also asked for ld_spec and st_spec, and for Intel's idq_uops_not_delivered, cycle_activity.*,
+# l1d.replacement, l2_rqsts.miss, longest_lat_cache.miss and mem_inst_retired.*. None of them can ever be collected
+# here and they are dropped: the N2's VM does not expose the first two, and the x86 runners have no PMU at all, so
+# the probe above gates every Intel event out before it is used. They cost a few seconds of probing per job and
+# returned nothing in any run.
 EXTRA=()
 if perf stat -x, -e cycles:u -o "$OUT/perf-check.txt" -- true 2>/dev/null && grep -q '^[0-9]' "$OUT/perf-check.txt"; then
 	for e in stall_frontend stall_backend stall_backend_mem l1d_cache_refill l2d_cache_refill ll_cache_miss_rd \
-		ld_spec st_spec l1d_cache \
-		idq_uops_not_delivered.cycles_0_uops_deliv.core cycle_activity.stalls_total cycle_activity.stalls_mem_any \
-		l1d.replacement l2_rqsts.miss longest_lat_cache.miss \
-		mem_inst_retired.all_loads mem_inst_retired.all_stores; do
+		l1d_cache; do
 		if perf stat -x, -e "$e:u" -o "$OUT/perf-check-$e.txt" -- awk 'BEGIN { for (i = 0; i < 1e6; i++) a[i % 4096] += i }' \
 			2>/dev/null && grep -q '^[1-9]' "$OUT/perf-check-$e.txt"; then
 			EXTRA+=("$e:u")
