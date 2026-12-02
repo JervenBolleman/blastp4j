@@ -533,10 +533,15 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}
           HISTORY: history.txt
+          REVERTS: reverts.txt
         run: |
           # The commits of this branch, oldest first: the index orders its chart and its sections by them, so that a
           # commit measured again months later stays where the project made it instead of moving to today.
-          git -C code rev-list --first-parent --reverse HEAD >history.txt
+          # Hash and subject: the subject is how report.py finds the experiments a later commit reverted, which the
+          # chart leaves out by default. The shas the revert bodies name catch the rest.
+          git -C code log --first-parent --reverse --format='%H%x09%s' HEAD >history.txt
+          git -C code log --first-parent --format='%B' HEAD \
+            | sed -n 's/^ *This reverts commit \([0-9a-f]\{7,40\}\).*/\1/p' >reverts.txt
           python3 code/.github/scripts/report.py run "site/runs/$RUN_ID" reports/*
           python3 code/.github/scripts/report.py index site
       - name: Push the reports branch

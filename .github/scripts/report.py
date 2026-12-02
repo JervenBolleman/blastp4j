@@ -398,10 +398,63 @@ def measured(rounds, system):
 
 
 def history(path):
-    """{short hash: its place in the project's history} from a file of main's first-parent commits, oldest first, one
-    full hash a line, which the workflow writes from the checkout. Without it the commits fall back to being ordered
-    by date, which puts a rerun of an old commit at today's end of the axis instead of at the commit's own place."""
-    return {line.strip()[:7]: n for n, line in enumerate(read(path).split("\n")) if line.strip()}
+    """({short hash: its place in the project's history}, [(short hash, subject)] oldest first) from a file of main's
+    first-parent commits, oldest first, one "<full hash>\t<subject>" a line, which the workflow writes from the
+    checkout. Without it the commits fall back to being ordered by date, which puts a rerun of an old commit at
+    today's end of the axis instead of at the commit's own place. A file of bare hashes, the format before the
+    subjects were added, still gives the order; it only leaves every subject empty, so nothing is marked reverted."""
+    order, subjects = {}, []
+    for line in read(path).split("\n"):
+        if not line.strip():
+            continue
+        sha, _, subj = line.strip().partition("\t")
+        order[sha[:7]] = len(subjects)
+        subjects.append((sha[:7], subj.strip()))
+    return order, subjects
+
+
+def reverted(subjects, shas=()):
+    """The short hashes of the commits a later commit reverts, which is this project's record of an experiment that
+    did not pay: an experiment is pushed for the runners to judge and reverted in its own commit when they judge it
+    badly. Two signals, because neither covers every revert on its own -- about half of them name their target in
+    the body ("This reverts commit <sha>", which `shas` carries), and all but one say it in the subject.
+
+    The quoted subject is matched as a prefix, not for equality: a revert written by hand may drop a suffix the
+    original carried (f484bf3 quotes ef50949's subject without its "(experiment)").
+
+    A revert whose subject names no commit in quotes (1854dff, which reverted two commits at once) is not caught by
+    either, so its targets stay on the chart. The set is used only to hide points, so a miss shows a commit that
+    could have been hidden rather than hiding one that should not be."""
+    out = {sha[:7] for sha in shas if sha.strip()}
+    seen = []
+    for short, subj in subjects:
+        m = re.match(r'Revert "(.+)"', subj)
+        if m:
+            want = m.group(1)
+            for earlier, text in reversed(seen):
+                if text == want or text.startswith(want):
+                    out.add(earlier)
+                    break
+        seen.append((short, subj))
+    return out
+
+
+def undone_points(groups, order, subjects, undone):
+    """The charted commits whose point covers a reverted commit. A run measures a push, not a commit: its reference
+    is the previous push's tip, so a point covers every commit from after the last measured tip up to this one. An
+    experiment pushed with a later commit on its tip is therefore charted at the tip -- e0f3a1e, the branch-free
+    maximum on x86-64, is charted at 9ce494f -- and hiding the experiment alone would leave its spike on the chart
+    under another hash."""
+    place = {short: n for n, (short, _) in enumerate(subjects)}
+    charted = sorted(place[g["hash"]] for g in groups if g["hash"] in place)
+    out = {h for h in undone}
+    before = -1
+    for p in charted:
+        span = [subjects[i][0] for i in range(before + 1, p + 1)]
+        if any(h in undone for h in span):
+            out.add(subjects[p][0])
+        before = p
+    return out
 
 
 def per_commit(site, runs, order=None):
@@ -579,7 +632,18 @@ PLOT_SCRIPT = """
 HISTORY_SCRIPT = """
 (function () {
   const el = document.getElementById("history");
-  const data = JSON.parse(document.getElementById("perf-data").textContent);
+  const ALL = JSON.parse(document.getElementById("perf-data").textContent);
+  // An experiment this project did not keep is a commit a later one reverts, and by default the chart leaves those
+  // out, so that the line joins the code that survived rather than detouring through changes that were undone. The
+  // tickbox puts them back. Hiding closes the gap rather than leaving a hole, so the places are recomputed over
+  // whatever is shown and the axis stays a run of commits.
+  //
+  // It does not shrink the y range, which was the first reason given for it and is wrong: measured over the 153
+  // charted commits, hiding the 61 reverted ones left the range of every series where it was and its scatter within
+  // 0.005 of where it was. What spreads this chart is the runner CPU a job drew and the change of workload, not the
+  // experiments, whose spikes are a few per cent inside a band an order of magnitude wider.
+  const box = document.getElementById("hide-reverted");
+  let data = ALL, N = ALL.length;
   const NAMES = {blast: "BLAST+", jvm: "blastp4j", almost: "almostblastp",
     blastfast: "BLAST+ blastp-fast", fast: "fastblastp"};
   // Each program over the BLAST+ task whose output it must match, and the dash that tells the three apart within one
@@ -591,8 +655,11 @@ HISTORY_SCRIPT = """
   const WIDE = "x86_64 \u00b7 AVX-512";
   function cat(j) { return j.arch === "x86_64" && j.wide512 ? WIDE : j.arch; }
   // data comes newest first; the axis runs oldest to newest, so a commit's place on it is its index from the end.
-  const N = data.length;
   function place(k) { return N - 1 - k; }
+  function refilter() {
+    data = box && box.checked ? ALL.filter(function (c) { return !c.reverted; }) : ALL;
+    N = data.length;
+  }
   function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
   function hex(color) { return /^#[0-9a-f]{6}$/i.test(color) ? color : "#888888"; }
   function when(x) { return new Date(x.replace(" ", "T") + ":00Z"); }
@@ -827,6 +894,15 @@ HISTORY_SCRIPT = """
     });
   }
 
+  const undone = ALL.filter(function (c) { return c.reverted; }).length;
+  const note = document.getElementById("history-filter");
+  if (note && undone) {
+    const count = document.getElementById("reverted-count");
+    if (count) count.textContent = "(" + undone + " of " + ALL.length + ")";
+    note.hidden = false;
+  }
+  if (box) box.addEventListener("change", function () { refilter(); render(); });
+  refilter();
   render();
   // Draw again with the other colors when the color scheme changes.
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
@@ -834,14 +910,15 @@ HISTORY_SCRIPT = """
 """
 
 
-def commit_sections(groups):
+def commit_sections(groups, undone=()):
     """The index's per-commit sections, only the newest open, and the plots' data as JSON for a <script> element."""
     out, data = [], []
     for g in groups:
         if not g["jobs"]:
             continue
         k = len(data)
-        data.append({"hash": g["hash"], "subject": subject(g["code"]), "jobs": g["jobs"]})
+        data.append({"hash": g["hash"], "subject": subject(g["code"]), "jobs": g["jobs"],
+                     "reverted": g["hash"] in undone})
         n = sum(1 for r in g["runs"] if r["measured"])
         links = ", ".join(f'<a href="runs/{html.escape(r["id"])}/">{html.escape(r["date"])}</a>'
                           + ("" if r["measured"] else " (no rounds)") for r in g["runs"])
@@ -881,8 +958,10 @@ def index(site):
                    f"<td class=num>{times(r.get('instructions'))}</td>"
                    f"<td>{'identical' if r.get('identical') else '<b class=bad>different</b>'}</td></tr>")
             trs.append(tr)
-    groups, backfilled = per_commit(site, runs, history(os.environ.get("HISTORY", "")))
-    sections, data = commit_sections(groups)
+    order, subjects = history(os.environ.get("HISTORY", ""))
+    undone = reverted(subjects, read(os.environ.get("REVERTS", "")).split())
+    groups, backfilled = per_commit(site, runs, order)
+    sections, data = commit_sections(groups, undone_points(groups, order, subjects, undone))
     body = f"""<h1>blastp4j against BLAST+</h1>
 <p class="muted">Every run of the architecture comparison workflow. The ratios are blastp4j over BLAST+ in the full
 search, measured in the same job. Hosted runners are virtual machines on varying CPUs, so compare runs on the same CPU
@@ -902,7 +981,13 @@ They have their own colors, and the AVX-512 points keep the <b>diamond</b> as we
 512-bit job that has no series of its own. Numerator and denominator come from the same round of the same job, which is what makes the runs on different
 runner CPUs comparable; what scatter is left between neighbouring points is the runners themselves. A dotted line marks
 a change of database and queries, across which the ratios are of different searches. Click a point for that run's
-report; the table below has every run, the Mac workflow's among them, which this chart leaves out.</p>
+report; the table below has every run, the Mac workflow's among them, which this chart leaves out. The experiments
+that were reverted are left out by default, which the tickbox below puts back.</p>
+<p class="muted" id="history-filter" hidden><label><input type="checkbox" id="hide-reverted" checked>
+Hide the experiments that were reverted <span id="reverted-count"></span></label> &mdash; the line then runs through
+the code the project kept, rather than detouring through changes it undid. It does not tidy the y axis: the scatter
+between neighbouring points is the runner CPUs and, across a dotted line, the workload, not the experiments.
+Untick to put them back.</p>
 <div id="history"></div>
 <h2>Per commit</h2>
 <p class="muted">Each point is one round of the full search: blastp4j's wall time over BLAST+'s, or over the reference
