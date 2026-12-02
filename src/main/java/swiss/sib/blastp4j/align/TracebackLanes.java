@@ -13,8 +13,10 @@ import jdk.incubator.vector.VectorSpecies;
  * and alignEx's walk back from the best cell when a lane's extension ends. Each lane gives exactly alignEx's score,
  * end point and operations.
  * <p>
- * The traceback bytes of a row step are kept per step, slot by slot with a byte per lane, from the lowest slot of the
- * bands: {@code trace[t & (steps - 1)]}, from slot {@code traceLo[t & (steps - 1)]}. An extension's rows are at most
+ * The traceback codes of a row step are kept per step, slot by slot with a nibble per lane, from the lowest slot of
+ * the bands: {@code trace[t & (steps - 1)]}, from slot {@code traceLo[t & (steps - 1)]}. Two consecutive slots share a
+ * byte, the even one in the low nibble, so slot {@code c} of lane {@code l} is nibble {@code c & 1} of byte
+ * {@code (c >> 1) * L + l}. An extension's rows are at most
  * {@code maxA} steps, so with more steps than that in the ring, a step's bytes are kept until every extension that
  * has a row in it has ended. Not thread safe: use one per thread.
  */
@@ -39,6 +41,11 @@ public final class TracebackLanes {
 	private static final VectorSpecies<Byte> B = VectorSpecies.of(byte.class, VectorShape.forBitSize(8 * L));
 	private static final int SUB = EditScript.SUB, INS = EditScript.INS, DEL = EditScript.DEL;
 	private static final int EXTEND_GAP_A = GappedAligner.EXTEND_GAP_A, EXTEND_GAP_B = GappedAligner.EXTEND_GAP_B;
+	/**
+	 * The packed traceback code, four bits: the move in the low two, then the two extend-gap flags. The twelve values
+	 * the row can produce fit a nibble, so two cells share a byte and the trace is half the size it was.
+	 */
+	private static final int PDEL = 0, PSUB = 1, PINS = 2, PEXT_A = 4, PEXT_B = 8;
 	private static final int MININT = GappedAligner.MININT;
 	private static final int[] MAT = GappedAligner.Rows.BLOSUM62;
 
@@ -297,7 +304,10 @@ public final class TracebackLanes {
 					final int k = (b - a + off - dpBase) * L + l;
 					dpBest[k] = g;
 					dpGap[k] = g - goe;
-					tr[(b - a + off - lo) * L + l] = (byte) DEL;
+					// PDEL is zero, so the move is cleared rather than written, which leaves the slot sharing
+					// the byte alone: row() above wrote the slots below this one into their half of it.
+					final int c = b - a + off - lo;
+					tr[(c >> 1) * L + l] &= (byte) ((c & 1) == 0 ? 0xF0 : 0x0F);
 				}
 				tmp[l] = b;
 			}
@@ -331,16 +341,18 @@ public final class TracebackLanes {
 		final IntVector bestBefore = IntVector.fromArray(S, best, 0);
 		final int goe = this.goe, ext = this.ext;
 		IntVector bestV = bestBefore;
+		IntVector pend = IntVector.zero(S);
 		IntVector bestK = IntVector.zero(S), firstK = IntVector.broadcast(S, Integer.MAX_VALUE),
 				lastK = IntVector.broadcast(S, Integer.MIN_VALUE), gapRowV = IntVector.broadcast(S, MININT);
 		final int[] db = dpBest, dg = dpGap, rg = ring, ix = idx;
 		final int base = ((kLo + t) & (slots - 1)) - kLo, dp = dpBase;
-		// This step's traceback bytes: the slots of the bands and those the row's gap may add after them.
-		final int need = (kHi - kLo + reach + 4) * L;
+		// This step's traceback bytes: the slots of the bands and those the row's gap may add after them, two to a
+		// byte.
+		final int need = ((kHi - kLo + reach + 5) >> 1) * L;
 		byte[] tr = trace[t & (steps - 1)];
 		if (tr == null || tr.length < need) {
 			// With room to spare, so that a step's array is rarely replaced.
-			tr = new byte[Math.max(2 * need, 256 * L)];
+			tr = new byte[Math.max(2 * need, 128 * L)];
 			trace[t & (steps - 1)] = tr;
 		}
 		traceLo[t & (steps - 1)] = kLo;
@@ -358,8 +370,8 @@ public final class TracebackLanes {
 			final IntVector s = withDiag.max(oldGap.max(gapRowV));
 			// alignEx's choice (ties keep the earlier move): the gap along the column over the diagonal, then the
 			// gap along the row over both.
-			IntVector script = IntVector.broadcast(S, SUB).blend(INS, oldGap.compare(VectorOperators.GT, withDiag))
-					.blend(DEL, gapRowV.compare(VectorOperators.GT, withDiag.max(oldGap)));
+			IntVector script = IntVector.broadcast(S, PSUB).blend(PINS, oldGap.compare(VectorOperators.GT, withDiag))
+					.blend(PDEL, gapRowV.compare(VectorOperators.GT, withDiag.max(oldGap)));
 			// A cell above the best score is live (the floor is below the best), so the best is a max.
 			final VectorMask<Integer> dead = s.compare(VectorOperators.LT, bestV.sub(xDropV))
 					.or(d.compare(VectorOperators.UGE, widthV));
@@ -370,12 +382,25 @@ public final class TracebackLanes {
 			// A dead cell keeps the gap along the row, and its column's gap.
 			final IntVector open = s.sub(goe);
 			// A live cell's gaps that extend rather than open.
-			script = script.add(EXTEND_GAP_B, oldGap.sub(ext).compare(VectorOperators.GE, open).andNot(dead))
-					.add(EXTEND_GAP_A, gapRowV.sub(ext).compare(VectorOperators.GE, open).andNot(dead));
-			script.convertShape(VectorOperators.I2B, B, 0).reinterpretAsBytes().intoArray(tr, (k - kLo) * L);
+			script = script.add(PEXT_B, oldGap.sub(ext).compare(VectorOperators.GE, open).andNot(dead))
+					.add(PEXT_A, gapRowV.sub(ext).compare(VectorOperators.GE, open).andNot(dead));
+			// Two slots to a byte: the even slot waits in a register for the odd one, which stores both. The test
+			// alternates, so it costs a prediction the hardware always gets right rather than a store.
+			final int c = k - kLo;
+			if ((c & 1) == 0) {
+				pend = script;
+			} else {
+				pend.or(script.lanewise(VectorOperators.LSHL, 4)).convertShape(VectorOperators.I2B, B, 0)
+						.reinterpretAsBytes().intoArray(tr, (c >> 1) * L);
+			}
 			gapRowV = open.max(gapRowV.sub(ext)).blend(gapRowV, dead);
 			s.blend(MININT, dead).intoArray(db, at);
 			open.max(oldGap.sub(ext)).blend(oldGap, dead).intoArray(dg, at);
+		}
+		if (((kHi - kLo) & 1) != 0) {
+			// The last even slot had no odd slot to store it: its byte's high nibble is PDEL, for a slot the row
+			// never had and the walk never reads.
+			pend.convertShape(VectorOperators.I2B, B, 0).reinterpretAsBytes().intoArray(tr, ((kHi - kLo) >> 1) * L);
 		}
 		// Back to semiGapped's state: bi = k + ai - off.
 		final IntVector aiV = IntVector.fromArray(S, ai, 0);
@@ -478,7 +503,9 @@ public final class TracebackLanes {
 				next = DEL; // the first row
 			} else {
 				final int st = (a + sh) & (steps - 1);
-				next = trace[st][(b - a + off - traceLo[st]) * L + l];
+				final int c = b - a + off - traceLo[st];
+				final int v = (trace[st][(c >> 1) * L + l] >> ((c & 1) << 2)) & 0x0F;
+				next = ((v & 3) * 3) | ((v & 4) << 2) | ((v & 8) << 3);
 			}
 			switch (script) {
 			case DEL:
