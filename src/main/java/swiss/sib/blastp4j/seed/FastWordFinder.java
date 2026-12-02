@@ -15,8 +15,11 @@ final class FastWordFinder {
 	private static final byte[] PADDED = WordFinder.PADDED;
 	private static final int EXTENDED = WordFinder.EXTENDED;
 
+	/**
+	 * The query's residues. As in {@link WordFinder} since 2452b8e, the ungapped extension shifts one by 5 where it
+	 * needs its row of the padded matrix, rather than reading the shifted value from a parallel array of ints.
+	 */
 	private final byte[] query;
-	private final int[] rowOfQuery;
 	private final int window, xDrop, cutoff;
 	private final int[] diagState;
 	private final int diagBase, diagMask;
@@ -30,10 +33,6 @@ final class FastWordFinder {
 		this.window = p.window();
 		this.xDrop = p.xDrop();
 		this.cutoff = p.cutoff();
-		rowOfQuery = new int[query.length];
-		for (int q = 0; q < query.length; q++) {
-			rowOfQuery[q] = query[q] << 5;
-		}
 		diagState = diags;
 		diagBase = base;
 		diagMask = diags.length - 1;
@@ -88,7 +87,7 @@ final class FastWordFinder {
 	private int extendTwoHit(byte[] residues, int start, int length, int sLeft, int sRight, int qRight) {
 		int score = 0, leftScore = 0, rightD = 0;
 		for (int i = 0; i < WORD; i++) {
-			score += PADDED[(rowOfQuery[qRight + i] + residues[start + sRight + i]) & 1023];
+			score += PADDED[((query[qRight + i] << 5) + residues[start + sRight + i]) & 1023];
 			if (score > leftScore) {
 				leftScore = score;
 				rightD = i + 1;
@@ -118,7 +117,7 @@ final class FastWordFinder {
 		int best = n + 1, score = 0, maxScore = 0, floor = -xDrop;
 		final int sBase = start + sOff - n, qBase = qOff - n;
 		for (int i = n; i >= 0; i--) {
-			score += PADDED[(rowOfQuery[qBase + i] + residues[sBase + i]) & 1023];
+			score += PADDED[((query[qBase + i] << 5) + residues[sBase + i]) & 1023];
 			if (score > maxScore) {
 				maxScore = score;
 				best = i;
@@ -137,7 +136,7 @@ final class FastWordFinder {
 		int best = -1, score = maxScore, i;
 		int floor = Math.max(0, maxScore - xDrop);
 		for (i = 0; i < n; i++) {
-			score += PADDED[(rowOfQuery[qOff + i] + residues[start + sOff + i]) & 1023];
+			score += PADDED[((query[qOff + i] << 5) + residues[start + sOff + i]) & 1023];
 			if (score > maxScore) {
 				maxScore = score;
 				best = i;
