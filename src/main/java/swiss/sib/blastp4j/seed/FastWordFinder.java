@@ -14,7 +14,6 @@ final class FastWordFinder {
 	private static final int WORD = CompressedTable.WORD;
 	private static final byte[] PADDED = WordFinder.PADDED;
 	private static final int EXTENDED = WordFinder.EXTENDED;
-	private static final boolean BRANCH_FREE_MAX = WordFinder.BRANCH_FREE_MAX;
 
 	private final byte[] query;
 	private final int[] rowOfQuery;
@@ -120,14 +119,7 @@ final class FastWordFinder {
 		final int sBase = start + sOff - n, qBase = qOff - n;
 		for (int i = n; i >= 0; i--) {
 			score += PADDED[(rowOfQuery[qBase + i] + residues[sBase + i]) & 1023];
-			if (BRANCH_FREE_MAX) {
-				// -1 while score is a new maximum, so that the best offset is a mask and not a branch:
-				// C2 gives Math.max a select but the ternary a branch, with the same compare again to drive it.
-				final int m = (maxScore - score) >> 31;
-				best = (i & m) | (best & ~m);
-				maxScore = Math.max(maxScore, score);
-				floor = maxScore - xDrop;
-			} else if (score > maxScore) {
+			if (score > maxScore) {
 				maxScore = score;
 				best = i;
 				floor = maxScore - xDrop;
@@ -146,14 +138,7 @@ final class FastWordFinder {
 		int floor = Math.max(0, maxScore - xDrop);
 		for (i = 0; i < n; i++) {
 			score += PADDED[(rowOfQuery[qOff + i] + residues[start + sOff + i]) & 1023];
-			if (BRANCH_FREE_MAX) {
-				// -1 while score is a new maximum, so that the best offset is a mask and not a branch:
-				// C2 gives Math.max a select but the ternary a branch, with the same compare again to drive it.
-				final int m = (maxScore - score) >> 31;
-				best = (i & m) | (best & ~m);
-				maxScore = Math.max(maxScore, score);
-				floor = Math.max(0, maxScore - xDrop);
-			} else if (score > maxScore) {
+			if (score > maxScore) {
 				maxScore = score;
 				best = i;
 				floor = Math.max(0, maxScore - xDrop);

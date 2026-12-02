@@ -84,22 +84,6 @@ public final class WordFinder implements WordScan {
 	private final int[] diagState;
 	/** Set in a diagonal's state while hits on it are ignored, as they lie within the extension. */
 	static final int EXTENDED = 1 << 30;
-	/**
-	 * Whether the ungapped extensions track their best score without a branch on a new maximum (a select instead, which
-	 * the predictor need not learn), so that only the X-drop exit branches: on AArch64 only. On the runners (654b5e5,
-	 * run 42000813261) that took 0.8% less wall time on the Neoverse-N2, with 6% fewer branch misses, and 1.8% more on
-	 * x86-64 (an EPYC 9V74).
-	 * <p>
-	 * Remeasured on x86-64 at e0f3a1e (run 46707417838), because one EPYC is not the whole architecture: +1.85% on an
-	 * EPYC 7763, +3.24% on an EPYC 9V74 and +1.90% on a Xeon 6975P-C, all three 99% confident above zero, and +2.74%
-	 * locally on a Skylake with 10.4% more instructions. The select costs more work than the mispredictions it saves,
-	 * on every x86-64 core measured. The Neoverse-N2 cell was null, as it must be: the flag was already true there.
-	 * <p>
-	 * Off everywhere here, to ask whether AArch64 still wants it. The verdict that turned it on there is old: it was
-	 * taken at 654b5e5, and the extension has been rewritten since. x86-64 is the control, because it reads false
-	 * either way, so its cells must come back null or the run is not measuring what it claims to.
-	 */
-	static final boolean BRANCH_FREE_MAX = false;
 	private final int diagMask;
 	private int diagOffset;
 	// Output of the last extension.
@@ -410,21 +394,24 @@ public final class WordFinder implements WordScan {
 
 	private int extensionLength;
 
-	/** {@code s_BlastAaExtendLeft} with a start score of 0. */
+	/**
+	 * {@code s_BlastAaExtendLeft} with a start score of 0.
+	 * <p>
+	 * Both extensions branch on a new maximum. Tracking it without one -- the best offset by a sign mask and
+	 * {@code Math.max} for the score, which C2 gives a select -- was tried under a flag and is gone. It cost time on
+	 * every x86-64 core (run 46707417838: +1.85% on an EPYC 7763, +3.24% on an EPYC 9V74, +1.90% on a Xeon 6975P-C,
+	 * and +2.74% locally with 10.4% more instructions), and turning it off on AArch64, where it had been kept since
+	 * 654b5e5, cost nothing: run 46840560867 put the Neoverse-N2 at -0.67% full (99%CI [-1.31,-0.03], inside the
+	 * run-to-run floor) and +0.38% fast, with all six x86-64 cells null as the control required. The select is more
+	 * work than the mispredictions it saves.
+	 */
 	private int extendLeft(byte[] residues, int start, int sOff, int qOff) {
 		final int n = Math.min(sOff, qOff);
 		int best = n + 1, score = 0, maxScore = 0, floor = -xDrop;
 		final int sBase = start + sOff - n, qBase = qOff - n;
 		for (int i = n; i >= 0; i--) {
 			score += PADDED[((query[qBase + i] << 5) + residues[sBase + i]) & 1023];
-			if (BRANCH_FREE_MAX) {
-				// -1 while score is a new maximum, so that the best offset is a mask and not a branch:
-				// C2 gives Math.max a select but the ternary a branch, with the same compare again to drive it.
-				final int m = (maxScore - score) >> 31;
-				best = (i & m) | (best & ~m);
-				maxScore = Math.max(maxScore, score);
-				floor = maxScore - xDrop;
-			} else if (score > maxScore) {
+			if (score > maxScore) {
 				maxScore = score;
 				best = i;
 				floor = maxScore - xDrop;
@@ -444,14 +431,7 @@ public final class WordFinder implements WordScan {
 		int floor = Math.max(0, maxScore - xDrop);
 		for (i = 0; i < n; i++) {
 			score += PADDED[((query[qOff + i] << 5) + residues[start + sOff + i]) & 1023];
-			if (BRANCH_FREE_MAX) {
-				// -1 while score is a new maximum, so that the best offset is a mask and not a branch:
-				// C2 gives Math.max a select but the ternary a branch, with the same compare again to drive it.
-				final int m = (maxScore - score) >> 31;
-				best = (i & m) | (best & ~m);
-				maxScore = Math.max(maxScore, score);
-				floor = Math.max(0, maxScore - xDrop);
-			} else if (score > maxScore) {
+			if (score > maxScore) {
 				maxScore = score;
 				best = i;
 				floor = Math.max(0, maxScore - xDrop);
