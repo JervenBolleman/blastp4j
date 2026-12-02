@@ -51,28 +51,32 @@ let sb = device.makeBuffer(bytes: &subject, length: n, options: .storageModeShar
 let mb = device.makeBuffer(bytes: &matrix, length: 32 * 32 * 4, options: .storageModeShared)!
 let ob = device.makeBuffer(length: n * 4, options: .storageModeShared)!
 
-let start = DispatchTime.now()
-let buffer = queue.makeCommandBuffer()!
-let encoder = buffer.makeComputeCommandEncoder()!
-encoder.setComputePipelineState(pipeline)
-encoder.setBuffer(qb, offset: 0, index: 0)
-encoder.setBuffer(sb, offset: 0, index: 1)
-encoder.setBuffer(mb, offset: 0, index: 2)
-encoder.setBuffer(ob, offset: 0, index: 3)
-encoder.dispatchThreads(MTLSize(width: n, height: 1, depth: 1),
-                        threadsPerThreadgroup: MTLSize(width: min(pipeline.maxTotalThreadsPerThreadgroup, 256), height: 1, depth: 1))
-encoder.endEncoding()
-buffer.commit()
-buffer.waitUntilCompleted()
-let elapsed = Double(DispatchTime.now().uptimeNanoseconds - start.uptimeNanoseconds) / 1e6
-
-if let error = buffer.error {
-    print("DISPATCH FAILED: \(error)")
-    exit(1)
+func dispatch(_ state: MTLComputePipelineState, _ items: Int, bind: Bool) -> Double {
+    let start = DispatchTime.now()
+    let buffer = queue.makeCommandBuffer()!
+    let encoder = buffer.makeComputeCommandEncoder()!
+    encoder.setComputePipelineState(state)
+    if bind {
+        encoder.setBuffer(qb, offset: 0, index: 0)
+        encoder.setBuffer(sb, offset: 0, index: 1)
+        encoder.setBuffer(mb, offset: 0, index: 2)
+        encoder.setBuffer(ob, offset: 0, index: 3)
+    }
+    encoder.dispatchThreads(MTLSize(width: items, height: 1, depth: 1),
+                            threadsPerThreadgroup: MTLSize(width: min(state.maxTotalThreadsPerThreadgroup, 256), height: 1, depth: 1))
+    encoder.endEncoding()
+    buffer.commit()
+    buffer.waitUntilCompleted()
+    if let error = buffer.error { print("DISPATCH FAILED: \(error)"); exit(1) }
+    return Double(DispatchTime.now().uptimeNanoseconds - start.uptimeNanoseconds) / 1e6
 }
 
-// Check every element against the host, including the high bits the shift puts there:
-// a backend that keeps `q << 5` at byte width loses them, which is the bug this project has hit twice.
+// Every number below is one dispatch at a time, waited on to completion: the slow serial measurement
+// the plan calls for, because this machine has no counters and nothing else is honest here.
+let first = dispatch(pipeline, n, bind: true)
+
+// Check every element against the host, including the high bits the shift puts there: a backend that
+// keeps `q << 5` at byte width loses them, which is the bug this project has hit twice.
 let out = ob.contents().bindMemory(to: Int32.self, capacity: n)
 for i in 0 ..< n {
     let expected = matrix[(Int(query[i]) << 5) + Int(subject[i])]
@@ -81,5 +85,20 @@ for i in 0 ..< n {
         exit(1)
     }
 }
-print(String(format: "dispatch+copy of %d work items: %.2f ms", n, elapsed))
+
+var warm: [Double] = []
+for _ in 0 ..< 20 { warm.append(dispatch(pipeline, n, bind: true)) }
+warm.sort()
+
+// An empty kernel over one work item: everything a dispatch costs before any work happens.
+let empty = try device.makeLibrary(source: "#include <metal_stdlib>\nkernel void nothing() {}", options: nil)
+let emptyState = try device.makeComputePipelineState(function: empty.makeFunction(name: "nothing")!)
+var overhead: [Double] = []
+for _ in 0 ..< 20 { overhead.append(dispatch(emptyState, 1, bind: false)) }
+overhead.sort()
+
+print(String(format: "%d work items, first dispatch: %.3f ms", n, first))
+print(String(format: "%d work items, 20 more: median %.3f ms, min %.3f, max %.3f", n, warm[10], warm[0], warm[19]))
+print(String(format: "empty kernel, 1 work item, 20 dispatches: median %.3f ms, min %.3f, max %.3f", overhead[10], overhead[0], overhead[19]))
+print(String(format: "so the work itself is about %.3f ms and a launch costs about %.3f ms", warm[10] - overhead[10], overhead[10]))
 print("METAL COMPUTE WORKS")
