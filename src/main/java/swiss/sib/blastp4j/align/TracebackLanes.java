@@ -43,7 +43,15 @@ public final class TracebackLanes {
 	private static final int EXTEND_GAP_A = GappedAligner.EXTEND_GAP_A, EXTEND_GAP_B = GappedAligner.EXTEND_GAP_B;
 	/**
 	 * The packed traceback code, four bits: the move in the low two, then the two extend-gap flags. The twelve values
-	 * the row can produce fit a nibble, so two cells share a byte and the trace is half the size it was.
+	 * the row can produce fit a nibble, so two cells share a byte and the trace is half the size it was: about 4.1 MB
+	 * of ring rather than the 8.12 MB measured live before it, against a 2 MB L2, in the method that holds 26.0% of
+	 * the program's L2 misses.
+	 * <p>
+	 * Run 46885607556 measured it against 1f12c31. Every x86-64 cell gained, four of the six 99% confident below
+	 * zero: -0.89% full and -2.36% fast on a Xeon 6975P-C, -0.94% and -1.63% on an EPYC 9V74, -1.03% and -1.92% on
+	 * an EPYC 9V45. The Neoverse-N2 was null (+0.25% full, -0.21% fast), as it had to be: at four lanes its ring is
+	 * 1.7 MB and already fits, which is why the laptop could not see this either. fastblastp gains the more of the
+	 * two because it does less seeding, so the traceback is a larger share of what is left.
 	 */
 	private static final int PDEL = 0, PSUB = 1, PINS = 2, PEXT_A = 4, PEXT_B = 8;
 	private static final int MININT = GappedAligner.MININT;
