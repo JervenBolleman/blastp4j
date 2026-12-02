@@ -1,0 +1,34 @@
+# The go/no-go for the Metal section of docs/gpu-ideas.md: GitHub's Apple Silicon runners are virtual
+# machines, and whether the guest sees a Metal device that can run a compute kernel is unverified. If it
+# cannot, there is no GPU this project can measure on and the whole idea stays a note.
+#
+# Deliberately tiny and manual: one job, one macOS runner, no build, no database, a few seconds of compute.
+# It runs only on the metal branch and triggers nothing else; arch-compare.yml is push: branches: [main].
+name: Metal probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "macOS runner label (macos-15: M1, 3 CPUs, virtualized)"
+        default: macos-15
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: The machine
+        run: |
+          sw_vers
+          uname -m
+          sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          swift --version
+      - name: Displays and GPU as the guest sees them
+        run: system_profiler SPDisplaysDataType
+      - name: Does a compute kernel actually dispatch?
+        run: swift tools/metal-probe/Probe.swift
