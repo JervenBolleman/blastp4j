@@ -2,11 +2,21 @@
 # machines, and whether the guest sees a Metal device that can run a compute kernel is unverified. If it
 # cannot, there is no GPU this project can measure on and the whole idea stays a note.
 #
-# Deliberately tiny and manual: one job, one macOS runner, no build, no database, a few seconds of compute.
+# Deliberately tiny: one job, one macOS runner, no build, no database, a few seconds of compute.
 # It runs only on the metal branch and triggers nothing else; arch-compare.yml is push: branches: [main].
+#
+# Triggered by a push to the branch rather than by hand, because GitHub registers a workflow_dispatch
+# workflow only from the default branch, and this file must not go on main: a push there would start a
+# full architecture comparison, and the [skip ci] that would stop it suppresses the whole push's run.
+# The paths filter keeps it to pushes that touch the probe.
 name: Metal probe
 
 on:
+  push:
+    branches: [metal]
+    paths:
+      - .github/workflows/metal-probe.yml
+      - tools/metal-probe/**
   workflow_dispatch:
     inputs:
       runner:
