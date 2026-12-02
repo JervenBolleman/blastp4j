@@ -94,8 +94,12 @@ public final class WordFinder implements WordScan {
 	 * EPYC 7763, +3.24% on an EPYC 9V74 and +1.90% on a Xeon 6975P-C, all three 99% confident above zero, and +2.74%
 	 * locally on a Skylake with 10.4% more instructions. The select costs more work than the mispredictions it saves,
 	 * on every x86-64 core measured. The Neoverse-N2 cell was null, as it must be: the flag was already true there.
+	 * <p>
+	 * Off everywhere here, to ask whether AArch64 still wants it. The verdict that turned it on there is old: it was
+	 * taken at 654b5e5, and the extension has been rewritten since. x86-64 is the control, because it reads false
+	 * either way, so its cells must come back null or the run is not measuring what it claims to.
 	 */
-	static final boolean BRANCH_FREE_MAX = "aarch64".equals(System.getProperty("os.arch"));
+	static final boolean BRANCH_FREE_MAX = false;
 	private final int diagMask;
 	private int diagOffset;
 	// Output of the last extension.
