@@ -93,7 +93,6 @@ public final class FastBatchWordFinder implements BatchScan {
 	@Override
 	public void find(byte[] residues, int start, int length, List<UngappedHsp>[] out) {
 		final int[] cells = table.cells(), entry = table.entry(), base = table.base();
-		final char[] query = table.query();
 		final int[] present = table.present();
 		final int[] d = diags;
 		final int diagMask = this.diagMask & (d.length - 1);
@@ -117,7 +116,8 @@ public final class FastBatchWordFinder implements BatchScan {
 			// The cell's first entry from its own line of cells, the others from entry. A counted loop, which C2
 			// keeps without a safepoint poll per hit: each hit loads the next one's entry (entry has one more).
 			int e = cells[cell + 1];
-			for (int k = cells[cell], end = cells[cell + 2]; k < end; k++) {
+			// By pairs: k indexes entry, so the offset is entry[k] and the query entry[k + 1].
+			for (int k = cells[cell], end = cells[cell + 2]; k < end; k += 2) {
 				// As BatchWordFinder.find.
 				final int diag = (e - s) & diagMask;
 				final int state = d[diag];
@@ -126,10 +126,10 @@ public final class FastBatchWordFinder implements BatchScan {
 					final int older = (diff - windowL) >> 31;
 					d[diag] = (state & older) | ((s + offset) & ~older);
 				} else {
-					final int i = query[k];
+					final int i = entry[k + 1];
 					f[i].hit(residues, start, length, e - base[i], s, out[i]);
 				}
-				e = entry[k + 1];
+				e = entry[k + 2];
 			}
 		}
 		sink += touched;

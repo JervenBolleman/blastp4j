@@ -16,9 +16,10 @@ import java.util.Arrays;
  * keeps its first 5 offsets in the backbone and the rest in cells of 4, the newest first, so after the first 3 come
  * the others in chunks of 4, the last chunk first ({@code s_CompressedLookupAddWordHit},
  * {@code s_BlastCompressedAaScanSubject}). That order is the order of a subject position's hits, which decides ties
- * later. An entry is the offset in the concatenation, {@code base[i]} plus the query offset; {@code query[k]} is the
- * query of entry {@code k}, a char: it is an index into a batch, not an offset into the concatenation, so it
- * never needs the width {@code entry} does. {@code cells[2 w + 1]} is the cell's first entry again (0 where it
+ * later. Entry {@code k} is the pair {@code entry[2 k]}, the offset in the concatenation ({@code base[i]} plus the
+ * query offset), and {@code entry[2 k + 1]}, the query it belongs to, read only for a hit that goes on to the two-hit
+ * logic. The two were separate arrays, the queries as chars, until 429c6ca measured the interleave on blastp's table.
+ * {@code cells[2 w + 1]} is the cell's first entry again (0 where it
  * has none): next to
  * its start, so that a position whose cell has one hit (most have one or two) reads one cache line of the table, not
  * two, as BLAST's backbone cell holds its first hits. {@code size} is the length of the diagonal array.
@@ -28,7 +29,7 @@ import java.util.Arrays;
  * {@code pv} array: half the cells are empty, and two thirds of the positions (bean queries) fall on one. Ints
  * rather than longs, so that {@link FastBatchWordFinder} reads a vector of them with one gather.
  */
-public record CompressedTable(int[] cells, int[] entry, char[] query, int[] base, int size, int[] present) {
+public record CompressedTable(int[] cells, int[] entry, int[] base, int size, int[] present) {
 	/** Word length. */
 	public static final int WORD = 5;
 	/** Cells: 15^5. */
@@ -94,13 +95,19 @@ public record CompressedTable(int[] cells, int[] entry, char[] query, int[] base
 		}
 		final int[] cells = new int[2 * CELLS + 2];
 		for (int c = 0; c < CELLS; c++) {
-			cells[2 * c] = start[c];
+			// Doubled: the scan's index is into the pairs, so that it needs no shift of its own.
+			cells[2 * c] = 2 * start[c];
 			cells[2 * c + 1] = start[c + 1] > start[c] ? entry[start[c]] : 0;
 		}
-		cells[2 * CELLS] = start[CELLS];
-		// One entry more, unused: the scan reads the entry after each one (FastBatchWordFinder.find).
-		return new CompressedTable(cells, Arrays.copyOf(entry, entry.length + 1), query, base,
-				WordFinder.diagonals((int) length, window), present);
+		cells[2 * CELLS] = 2 * start[CELLS];
+		// The offset and its query interleaved, with one pair more, unused: the scan reads the entry after each one
+		// (FastBatchWordFinder.find). Built last, so that the scan's order above is taken on the flat arrays.
+		final int[] pairs = new int[2 * (words.count + 1)];
+		for (int k = 0; k < words.count; k++) {
+			pairs[2 * k] = entry[k];
+			pairs[2 * k + 1] = query[k];
+		}
+		return new CompressedTable(cells, pairs, base, WordFinder.diagonals((int) length, window), present);
 	}
 
 	/** A cell's entries after the first 3, in chunks of 4 in insertion order: the chunks reversed. */
