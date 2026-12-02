@@ -1,0 +1,1097 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>blastp4j vs BLAST+, 2026-12-02 10:32 UTC</title>
+<style>
+:root { --bg: #fdfdfc; --fg: #1d1d1b; --muted: #66645e; --line: #dddad3; --head: #f1efe9; --accent: #2f5d8a; --bad: #b3261e;
+  --arm: #2a78d6; --x86: #eb6834; --x86w: #8250c4; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #17181a; --fg: #e6e4df; --muted: #a09d96; --line: #34363a; --head: #222428; --accent: #8db7e0; --bad: #f2867d;
+    --arm: #3987e5; --x86: #d95926; --x86w: #9b6fe0; }
+}
+body { background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 1100px; padding: 24px 16px 64px; }
+h1 { font-size: 1.6rem; margin: 0 0 4px; }
+h2 { font-size: 1.3rem; margin-top: 2.5rem; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+h3, h4 { font-size: 1.05rem; margin-top: 1.6rem; }
+a { color: var(--accent); }
+.muted { color: var(--muted); }
+.bad { color: var(--bad); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; font-size: 13px; margin: 8px 0; }
+th, td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
+th { background: var(--head); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+pre { background: var(--head); border: 1px solid var(--line); padding: 8px 10px; overflow-x: auto; font-size: 12px; }
+code { font-size: 0.9em; }
+dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; font-size: 13px; }
+dl.facts dt { color: var(--muted); }
+dl.facts dd { margin: 0; overflow-wrap: anywhere; }
+details.commit { border: 1px solid var(--line); border-radius: 4px; margin: 8px 0; padding: 0 12px; }
+details.commit > summary { cursor: pointer; padding: 8px 0; }
+details.commit[open] > summary { border-bottom: 1px solid var(--line); }
+.plots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 8px; }
+.plot { min-height: 360px; min-width: 0; overflow: hidden; }
+#history { min-height: 460px; min-width: 0; overflow: hidden; margin-top: 8px; }
+</style>
+</head>
+<body>
+<p class="muted"><a href="../../">All runs</a></p>
+<h1>blastp4j against BLAST+</h1>
+<p class="muted">2026-12-02 10:32 UTC · code <a href="https://github.com/JervenBolleman/blastp4j/commit/062d8d4"><code>062d8d4</code></a> (Ask whether AArch64 still wants the branch-free maximum) · <a href="https://github.com/JervenBolleman/blastp4j/actions/runs/46840560867">workflow run</a>.
+Hosted runners are virtual machines and differ from run to run: compare the ratios within one row, not times across runs.</p>
+<div class="scroll"><table>
+<thead><tr><th>architecture</th><th>CPU model</th><th class=num>CPUs</th><th class=num>BLAST+ wall s</th>
+<th class=num>blastp4j wall s</th><th class=num>wall</th><th class=num>cycles</th><th class=num>instructions</th>
+<th class=num>reference wall s</th><th class=num>BLAST+ blastp-fast wall s</th><th class=num>fastblastp wall s</th><th class=num>fast wall</th><th>output</th><th></th></tr></thead>
+<tbody><tr><td>aarch64</td><td>Neoverse-N2</td><td class=num>4</td><td class=num>84.29</td><td class=num>83.44</td><td class=num><b>0.99×</b></td><td class=num>0.90×</td><td class=num>1.16×</td><td class=num>83.73</td><td class=num>55.55</td><td class=num>53.46</td><td class=num><b>0.96×</b></td><td>identical</td><td><a href="aarch64/jvm-profile.html">flame graph</a> <a href="aarch64/almost-profile.html">almost</a> <a href="aarch64/fast-profile.html">fast</a></td></tr><tr><td>x86_64</td><td>AMD EPYC 9V45 96-Core Processor</td><td class=num>4</td><td class=num>98.74</td><td class=num>71.4</td><td class=num><b>0.72×</b></td><td class=num>–</td><td class=num>–</td><td class=num>70.96</td><td class=num>63.14</td><td class=num>43.58</td><td class=num><b>0.69×</b></td><td>identical</td><td></td></tr><tr><td>x86_64</td><td>AMD EPYC 9V74 80-Core Processor</td><td class=num>4</td><td class=num>126.71</td><td class=num>102.58</td><td class=num><b>0.81×</b></td><td class=num>–</td><td class=num>–</td><td class=num>102.18</td><td class=num>82.97</td><td class=num>62.03</td><td class=num><b>0.75×</b></td><td>identical</td><td><a href="x86_64/jvm-profile.html">flame graph</a> <a href="x86_64/almost-profile.html">almost</a> <a href="x86_64/fast-profile.html">fast</a></td></tr><tr><td>x86_64</td><td>INTEL(R) XEON(R) PLATINUM 8573C</td><td class=num>4</td><td class=num>143.06</td><td class=num>87.78</td><td class=num><b>0.61×</b></td><td class=num>–</td><td class=num>–</td><td class=num>87.76</td><td class=num>93.79</td><td class=num>56.59</td><td class=num><b>0.60×</b></td><td>identical</td><td></td></tr></tbody>
+</table></div>
+<p class="muted">Wall times are medians of the full-search rounds; the ratios are blastp4j over BLAST+, and fastblastp
+over BLAST+ with <code>-task blastp-fast</code>. Each output is compared with BLAST+'s for its task.</p>
+<section><h2 id="aarch64">aarch64: Neoverse-N2</h2><dl class="facts"><dt>Architecture</dt><dd>aarch64</dd><dt>CPU model</dt><dd>Neoverse-N2</dd><dt>Vendor</dt><dd>ARM</dd><dt>CPUs</dt><dd>4</dd><dt>Memory</dt><dd>15 GB</dd><dt>Kernel</dt><dd>7.0.0-1020-azure</dd><dt>Runner</dt><dd>ubuntu-24.04-arm, image ubuntu24-arm64 20261122.193.1</dd><dt>JDK</dt><dd>OpenJDK Runtime Environment Temurin-27.0.1.1+4 (build 27.0.1.1+4)</dd><dt>JVM vectors</dt><dd>MaxVectorSize=16 UseSVE=2</dd><dt>CPU family</dt><dd></dd><dt>JVM options</dt><dd>-XX:-UseCountedLoopSafepoints -XX:CompileCommand=quiet -XX:CompileCommand=dontinline,swiss.sib.blastp4j.compo.OptimizeTargetFreq::* -XX:CompileCommand=dontinline,swiss.sib.blastp4j.align.GappedAligner$ExRows*::row --add-modules=jdk.incubator.vector</dd><dt>BLAST+</dt><dd>2.17.0</dd><dt>Code</dt><dd><code>062d8d4</code> (Ask whether AArch64 still wants the branch-free maximum)</dd><dt>Reference</dt><dd><code>d54ac0c</code></dd><dt>Proteome</dt><dd>UP000005640_9606</dd><dt>Queries</dt><dd>750, evenly spaced (blastp-fast: 1800); rounds: 14</dd></dl><p>Search outputs: identical. Stack accesses in the X-drop alignment function (aarch64):</p>
+<div class="scroll"><table><thead><tr><th>code</th><th class=num>instructions</th><th class=num>stack loads / stores</th><th class=num>in loops: instructions</th><th class=num>stack loads / stores</th><th class=num>samples</th><th class=num>on stack loads</th><th class=num>on stack stores</th></tr></thead><tbody><tr><td>BLAST+ Blast_SemiGappedAlign (GCC: (GNU) 11.5.0)</td><td class=num>319</td><td class=num>38 / 27</td><td class=num>204</td><td class=num>18 / 5</td><td class=num>412936</td><td class=num>1.4%</td><td class=num>0.1%</td></tr><tr><td>blastp4j semiGapped (C2, 27.0.1.1)</td><td class=num>990</td><td class=num>45 / 80</td><td class=num>686</td><td class=num>38 / 47</td><td class=num>3899</td><td class=num>0.4%</td><td class=num>0.4%</td></tr></tbody></table></div>
+<h4>Benchmarks: .  (one thread; score ± 99.9% error)</h4>
+<p>bin/jvm-options: <code>-XX:-UseCountedLoopSafepoints -XX:CompileCommand=quiet -XX:CompileCommand=dontinline,swiss.sib.blastp4j.compo.OptimizeTargetFreq::* -XX:CompileCommand=dontinline,swiss.sib.blastp4j.align.GappedAligner$ExRows*::row --add-modules=jdk.incubator.vector </code></p>
+<p>Variants: launcher <code></code>; oops-on <code>-XX:+UseCompressedOops</code>; oops-off <code>-XX:-UseCompressedOops</code>; </p>
+<div class="scroll"><table><thead><tr><th>benchmark</th><th>parameters</th><th>unit</th><th class=num>main 062d8d4 launcher</th><th class=num>reference d54ac0c launcher</th><th class=num>main 062d8d4 oops-on</th><th class=num>reference d54ac0c oops-on</th><th class=num>main 062d8d4 oops-off</th><th class=num>reference d54ac0c oops-off</th></tr></thead><tbody><tr><td>ResidueAccessBench.array</td><td></td><td>ms/op</td><td class=num>727.1 ± 2</td><td class=num>726.0 ± 0.291</td><td class=num>724.6 ± 1.39</td><td class=num>725.9 ± 1.96</td><td class=num>701.9 ± 1.45</td><td class=num>703.1 ± 1.1</td></tr><tr><td>ResidueAccessBench.chunks</td><td></td><td>ms/op</td><td class=num>836.9 ± 204.8</td><td class=num>860.4 ± 8.46</td><td class=num>851.4 ± 105.2</td><td class=num>861.4 ± 1.97</td><td class=num>858.4 ± 3.91</td><td class=num>856.8 ± 3.26</td></tr><tr><td>ResidueAccessBench.segment</td><td></td><td>ms/op</td><td class=num>866.8 ± 2.34</td><td class=num>869.1 ± 0.95</td><td class=num>867.3 ± 0.864</td><td class=num>871.0 ± 1.49</td><td class=num>860.5 ± 1.71</td><td class=num>858.0 ± 1.93</td></tr><tr><td>StatisticsBench.classicEvalue</td><td></td><td>ns/op</td><td class=num>11.0 ± 0.00181</td><td class=num>11.0 ± 0.00275</td><td class=num>11.0 ± 0.0028</td><td class=num>11.0 ± 0.0023</td><td class=num>11.0 ± 0.0031</td><td class=num>11.0 ± 0.0198</td></tr><tr><td>StatisticsBench.spougeAndFormat</td><td></td><td>ns/op</td><td class=num>957.3 ± 4.37</td><td class=num>963.4 ± 5.96</td><td class=num>954.8 ± 2.8</td><td class=num>956.3 ± 3.69</td><td class=num>967.2 ± 5.16</td><td class=num>971.8 ± 2.95</td></tr><tr><td>StatisticsBench.spougeEvalue</td><td></td><td>ns/op</td><td class=num>261.9 ± 0.142</td><td class=num>261.9 ± 0.268</td><td class=num>261.8 ± 0.473</td><td class=num>261.6 ± 0.415</td><td class=num>260.6 ± 0.437</td><td class=num>260.5 ± 0.533</td></tr><tr><td>SegBench.segments</td><td></td><td>ms/op</td><td class=num>605.7 ± 4.32</td><td class=num>608.7 ± 4.56</td><td class=num>608.1 ± 4.6</td><td class=num>608.1 ± 5.72</td><td class=num>615.9 ± 1.02</td><td class=num>620.2 ± 0.886</td></tr><tr><td>DatabaseLoadBench.load</td><td>file=uniprot_sprot.fasta</td><td>ms/op</td><td class=num>44.0 ± 14.6</td><td class=num>44.5 ± 19.2</td><td class=num>44.6 ± 19.2</td><td class=num>44.6 ± 19.0</td><td class=num>43.9 ± 17.9</td><td class=num>44.3 ± 18.9</td></tr><tr><td>DatabaseLoadBench.load</td><td>file=uniprot_sprot.fasta.gz</td><td>ms/op</td><td class=num>89.8 ± 12.9</td><td class=num>89.8 ± 12.7</td><td class=num>89.8 ± 12.7</td><td class=num>89.7 ± 12.5</td><td class=num>89.9 ± 12.4</td><td class=num>90.3 ± 12.5</td></tr><tr><td>DatabaseLoadBench.load</td><td>file=blastdb/sprot</td><td>ms/op</td><td class=num>0.462 ± 0.0587</td><td class=num>0.455 ± 0.05</td><td class=num>0.444 ± 0.0577</td><td class=num>0.432 ± 0.0408</td><td class=num>0.433 ± 0.0603</td><td class=num>0.423 ± 0.0486</td></tr><tr><td>BlastpSearchBench.search</td><td>mode=cbs0, query=HBA_HUMAN, source=fasta</td><td>ms/op</td><td class=num>70.5 ± 1.69</td><td class=num>68.6 ± 1.73</td><td class=num>70.7 ± 1.98</td><td class=num>68.8 ± 2.31</td><td class=num>70.6 ± 1.62</td><td class=num>71.9 ± 1.86</td></tr><tr><td>BlastpSearchBench.search</td><td>mode=cbs0, query=HBA_HUMAN, source=blastdb</td><td>ms/op</td><td class=num>67.9 ± 2.56</td><td class=num>68.4 ± 1.52</td><td class=num>67.9 ± 1.42</td><td class=num>68.6 ± 1.65</td><td class=num>69.8 ± 2.04</td><td class=num>68.4 ± 1.64</td></tr><tr><td>BlastpSearchBench.search</td><td>mode=cbs0, query=CDK1_HUMAN, source=fasta</td><td>ms/op</td><td class=num>205.4 ± 1.13</td><td class=num>207.4 ± 1.45</td><td class=num>205.6 ± 1.34</td><td class=num>207.9 ± 1.25</td><td class=num>210.1 ± 1.52</td><td class=num>212.4 ± 1.5</td></tr><tr><td>BlastpSearchBench.search</td><td>mode=cbs0, query=CDK1_HUMAN, source=blastdb</td><td>ms/op</td><td class=num>210.4 ± 1.37</td><td class=num>206.4 ± 1.66</td><td class=num>204.0 ± 1.47</td><td class=num>205.9 ± 1.41</td><td class=num>209.2 ± 1.6</td><td class=num>211.0 ± 1.28</td></tr><tr><td>BlastpSearchBench.search</td><td>mode=cbs0, query=BRCA1_HUMAN, source=fasta</td><td>ms/op</td><td class=num>791.4 ± 34.1</td><td class=num>818.8 ± 35.2</td><td class=num>792.8 ± 32.6</td><td class=num>816.4 ± 34.2</td><td class=num>793.0 ± 33.4</td><td class=num>811.6 ± 35.8</td></tr><tr><td>BlastpSearchBench.search</td><td>mode=cbs0, query=BRCA1_HUMAN, source=blastdb</td><td>ms/op</td><td class=num>797.6 ± 41.3</td><td class=num>823.4 ± 41.2</td><td class=num>801.2 ± 42.3</td><td class=num>822.3 ± 42.5</td><td class=num>791.4 ± 34.5</td><td class=num>814.0 ± 35.4</td></tr><tr><td>BlastpSearchBench.search</td><td>mode=cbs2, query=HBA_HUMAN, source=fasta</td><td>ms/op</td><td class=num>76.2 ± 1.57</td><td class=num>74.2 ± 2.05</td><td class=num>73.5 ± 1.94</td><td class=num>77.2 ± 2.53</td><td class=num>74.3 ± 2.33</td><td class=num>74.9 ± 2.09</td></tr><tr><td>BlastpSearchBench.search</td><td>mode=cbs2, query=HBA_HUMAN, source=blastdb</td><td>ms/op</td><td class=num>73.4 ± 2.29</td><td class=num>74.6 ± 2.66</td><td class=num>73.9 ± 2.25</td><td class=num>77.2 ± 2.02</td><td class=num>76.2 ± 2.12</td><td class=num>73.7 ± 1.74</td></tr><tr><td>BlastpSearchBench.search</td><td>mode=cbs2, query=CDK1_HUMAN, source=fasta</td><td>ms/op</td><td class=num>263.1 ± 1.57</td><td class=num>265.9 ± 2.05</td><td class=num>266.0 ± 2.01</td><td class=num>267.2 ± 5.82</td><td class=num>269.6 ± 1.69</td><td class=num>272.8 ± 6.37</td></tr><tr><td>BlastpSearchBench.search</td><td>mode=cbs2, query=CDK1_HUMAN, source=blastdb</td><td>ms/op</td><td class=num>264.4 ± 2.26</td><td class=num>266.6 ± 1.75</td><td class=num>263.5 ± 2.2</td><td class=num>266.3 ± 2.06</td><td class=num>268.7 ± 2.18</td><td class=num>264.0 ± 1.75</td></tr><tr><td>BlastpSearchBench.search</td><td>mode=cbs2, query=BRCA1_HUMAN, source=fasta</td><td>ms/op</td><td class=num>849.6 ± 34.4</td><td class=num>874.7 ± 35.6</td><td class=num>849.3 ± 35.1</td><td class=num>873.7 ± 33.4</td><td class=num>848.3 ± 35.2</td><td class=num>868.1 ± 32.5</td></tr><tr><td>BlastpSearchBench.search</td><td>mode=cbs2, query=BRCA1_HUMAN, source=blastdb</td><td>ms/op</td><td class=num>861.1 ± 47.9</td><td class=num>888.9 ± 48.9</td><td class=num>862.9 ± 48.3</td><td class=num>887.7 ± 48.7</td><td class=num>849.9 ± 31.2</td><td class=num>867.6 ± 31.1</td></tr><tr><td>CompoRedoBench.redo</td><td>query=CDK1_HUMAN</td><td>ms/op</td><td class=num>153.2 ± 21.7</td><td class=num>150.5 ± 7.02</td><td class=num>152.1 ± 19.9</td><td class=num>149.4 ± 1.57</td><td class=num>151.3 ± 21.2</td><td class=num>148.3 ± 3.12</td></tr><tr><td>CompoRedoBench.redo</td><td>query=BRCA1_HUMAN</td><td>ms/op</td><td class=num>197.3 ± 4.28</td><td class=num>200.0 ± 3.73</td><td class=num>196.4 ± 4.31</td><td class=num>199.1 ± 2.28</td><td class=num>199.5 ± 11.9</td><td class=num>197.7 ± 4</td></tr><tr><td>ExhaustiveSearchBench.search</td><td>query=HBA_HUMAN</td><td>s/op</td><td class=num>0.409 ± 0.00408</td><td class=num>0.41 ± 0.00842</td><td class=num>0.411 ± 0.00449</td><td class=num>0.412 ± 0.00389</td><td class=num>0.413 ± 0.00942</td><td class=num>0.412 ± 0.00372</td></tr><tr><td>ExhaustiveSearchBench.search</td><td>query=CDK1_HUMAN</td><td>s/op</td><td class=num>0.733 ± 0.00325</td><td class=num>0.732 ± 0.0108</td><td class=num>0.734 ± 0.00679</td><td class=num>0.732 ± 0.00761</td><td class=num>0.733 ± 0.00821</td><td class=num>0.734 ± 0.00532</td></tr><tr><td>GappedScoreBench.gapped</td><td>query=CDK1_HUMAN</td><td>ms/op</td><td class=num>29.3 ± 5.84</td><td class=num>28.5 ± 1.38</td><td class=num>28.4 ± 1.12</td><td class=num>28.5 ± 1.22</td><td class=num>28.6 ± 0.826</td><td class=num>28.4 ± 1.32</td></tr><tr><td>GappedScoreBench.gapped</td><td>query=BRCA1_HUMAN</td><td>ms/op</td><td class=num>228.3 ± 4.47</td><td class=num>229.5 ± 4.44</td><td class=num>228.5 ± 4.82</td><td class=num>228.4 ± 4.36</td><td class=num>227.8 ± 2.32</td><td class=num>228.1 ± 2.93</td></tr><tr><td>RowKernelBench.extend</td><td>query=CDK1_HUMAN, restricted=false</td><td>ms/op</td><td class=num>24.7 ± 0.0509</td><td class=num>24.6 ± 0.103</td><td class=num>24.6 ± 0.0791</td><td class=num>24.7 ± 0.0667</td><td class=num>24.7 ± 0.0657</td><td class=num>24.7 ± 0.0561</td></tr><tr><td>RowKernelBench.extend</td><td>query=BRCA1_HUMAN, restricted=false</td><td>ms/op</td><td class=num>134.8 ± 0.22</td><td class=num>134.7 ± 0.173</td><td class=num>134.6 ± 0.158</td><td class=num>135.1 ± 0.137</td><td class=num>134.8 ± 0.156</td><td class=num>134.8 ± 0.117</td></tr><tr><td>SeedSearchBench.seed</td><td>query=HBA_HUMAN</td><td>ms/op</td><td class=num>61.8 ± 0.923</td><td class=num>62.5 ± 0.802</td><td class=num>64.6 ± 0.735</td><td class=num>62.7 ± 0.823</td><td class=num>64.4 ± 0.997</td><td class=num>65.3 ± 0.958</td></tr><tr><td>SeedSearchBench.seed</td><td>query=CDK1_HUMAN</td><td>ms/op</td><td class=num>114.3 ± 2.05</td><td class=num>115.2 ± 1.16</td><td class=num>113.1 ± 2.11</td><td class=num>115.3 ± 1.34</td><td class=num>118.6 ± 1.12</td><td class=num>120.0 ± 1.16</td></tr><tr><td>SeedSearchBench.seed</td><td>query=BRCA1_HUMAN</td><td>ms/op</td><td class=num>474.9 ± 40.0</td><td class=num>500.4 ± 40.6</td><td class=num>473.9 ± 39.6</td><td class=num>502.0 ± 42.8</td><td class=num>474.7 ± 42.6</td><td class=num>495.2 ± 40.7</td></tr><tr><td>BatchScanBench.scan</td><td>batchSize=1000</td><td>ms/op</td><td class=num>427.7 ± 4.72</td><td class=num>431.6 ± 7.59</td><td class=num>425.7 ± 5.04</td><td class=num>430.1 ± 2.31</td><td class=num>418.6 ± 4.67</td><td class=num>439.9 ± 9.53</td></tr><tr><td>BatchScanBench.scan</td><td>batchSize=10000</td><td>ms/op</td><td class=num>2126.1 ± 20.7</td><td class=num>2175.3 ± 10.1</td><td class=num>2135.9 ± 15.5</td><td class=num>2164.8 ± 14.0</td><td class=num>2117.0 ± 35.3</td><td class=num>2102.9 ± 10.1</td></tr><tr><td>WordFinderBench.find</td><td>query=HBA_HUMAN</td><td>ms/op</td><td class=num>64.1 ± 4.42</td><td class=num>62.3 ± 4.39</td><td class=num>61.6 ± 5.13</td><td class=num>65.0 ± 4.28</td><td class=num>64.1 ± 4.3</td><td class=num>62.6 ± 4.51</td></tr><tr><td>WordFinderBench.find</td><td>query=CDK1_HUMAN</td><td>ms/op</td><td class=num>117.8 ± 3.95</td><td class=num>113.9 ± 4.61</td><td class=num>111.1 ± 4.62</td><td class=num>114.2 ± 3.92</td><td class=num>116.7 ± 5.09</td><td class=num>118.1 ± 5.48</td></tr></tbody></table></div>
+<h4>Full search, 4 threads</h4>
+<pre>jvm: 062d8d4, ref: d54ac0c
+systems: blast jvm almost blastfast fast ref fastref; query ../data/queries.fasta (blastp-fast: ../data/fast-queries.fasta); db ../data/blastdb/sprot; 4 threads; output in target/compare
+== timing, 14 rounds (wall s, user s, sys s, involuntary and voluntary context switches, steal s), 3 of them for blast, blastfast and almost
+round 1 blast: 84.29 330.92 0.70 63215 10827 steal=0.00s (reference)
+round 1 jvm: 83.73 296.16 0.61 42542 18866 steal=0.00s (identical)
+round 1 almost: 78.02 275.46 0.46 39982 16382 steal=0.00s (identical)
+round 1 blastfast: 55.55 218.08 1.06 38325 10408 steal=0.00s (reference)
+round 1 fast: 53.17 190.97 0.63 22334 21145 steal=0.00s (identical)
+round 1 ref: 83.94 297.32 0.55 41515 20611 steal=0.00s (identical)
+round 1 fastref: 52.21 186.99 0.69 22791 20581 steal=0.00s (identical)
+round 2 blast: 84.07 330.30 0.65 60889 11275 steal=0.00s (identical)
+round 2 jvm: 82.57 292.24 0.51 41320 18052 steal=0.00s (identical)
+round 2 almost: 80.96 284.78 0.48 42408 20815 steal=0.00s (identical)
+round 2 blastfast: 55.43 217.90 1.21 39596 13553 steal=0.00s (identical)
+round 2 fast: 52.38 188.99 0.59 22315 21474 steal=0.00s (identical)
+round 2 ref: 84.09 297.11 0.58 42427 19345 steal=0.00s (identical)
+round 2 fastref: 54.28 194.24 0.66 22652 21333 steal=0.00s (identical)
+round 3 blast: 84.39 331.53 0.70 61236 8643 steal=0.00s (identical)
+round 3 jvm: 83.20 294.87 0.49 40933 18341 steal=0.00s (identical)
+round 3 almost: 81.23 286.18 0.54 40726 18975 steal=0.00s (identical)
+round 3 blastfast: 57.06 224.18 1.20 40025 18269 steal=0.00s (identical)
+round 3 fast: 53.56 192.52 0.68 21712 21718 steal=0.00s (identical)
+round 3 ref: 83.75 296.67 0.47 40902 18252 steal=0.00s (identical)
+round 3 fastref: 53.92 193.46 0.72 22558 21263 steal=0.00s (identical)
+round 4 jvm: 81.66 289.25 0.52 40374 19358 steal=0.00s (identical)
+round 4 fast: 53.53 192.24 0.66 22156 21071 steal=0.00s (identical)
+round 4 ref: 83.79 296.58 0.57 42926 20429 steal=0.00s (identical)
+round 4 fastref: 51.59 185.48 0.65 22061 21385 steal=0.00s (identical)
+round 5 jvm: 81.66 289.02 0.51 39745 20796 steal=0.00s (identical)
+round 5 fast: 53.13 191.27 0.59 22755 21220 steal=0.00s (identical)
+round 5 ref: 83.43 295.53 0.50 40745 14697 steal=0.00s (identical)
+round 5 fastref: 52.03 187.46 0.59 21885 21254 steal=0.00s (identical)
+round 6 jvm: 83.19 294.30 0.50 41644 17600 steal=0.00s (identical)
+round 6 fast: 54.00 193.63 0.62 22548 21094 steal=0.00s (identical)
+round 6 ref: 83.49 295.55 0.61 42897 20167 steal=0.00s (identical)
+round 6 fastref: 52.70 189.47 0.65 22022 20749 steal=0.00s (identical)
+round 7 jvm: 82.02 290.39 0.53 41234 18982 steal=0.00s (identical)
+round 7 fast: 53.92 193.55 0.63 22128 21132 steal=0.00s (identical)
+round 7 ref: 84.80 300.27 0.52 43728 19830 steal=0.00s (identical)
+round 7 fastref: 52.37 188.45 0.77 21864 17397 steal=0.00s (identical)
+round 8 jvm: 83.81 296.47 0.57 41300 20927 steal=0.00s (identical)
+round 8 fast: 53.64 192.73 0.70 22815 20463 steal=0.00s (identical)
+round 8 ref: 83.58 295.70 0.51 42935 19730 steal=0.00s (identical)
+round 8 fastref: 52.94 190.54 0.61 21463 20892 steal=0.00s (identical)
+round 9 jvm: 83.36 295.41 0.49 41661 20077 steal=0.00s (identical)
+round 9 fast: 54.60 195.72 0.66 22507 20971 steal=0.00s (identical)
+round 9 ref: 82.42 291.57 0.52 41805 19216 steal=0.00s (identical)
+round 9 fastref: 53.03 190.37 0.73 21615 21256 steal=0.00s (identical)
+round 10 jvm: 80.94 286.62 0.49 40299 18721 steal=0.00s (identical)
+round 10 fast: 53.64 192.01 0.69 23156 21434 steal=0.00s (identical)
+round 10 ref: 83.86 296.39 0.49 41570 19078 steal=0.00s (identical)
+round 10 fastref: 52.91 190.11 0.65 21081 20342 steal=0.00s (identical)
+round 11 jvm: 83.68 296.33 0.57 40548 20827 steal=0.00s (identical)
+round 11 fast: 52.37 188.53 0.64 21341 21588 steal=0.00s (identical)
+round 11 ref: 84.65 299.46 0.56 41733 20031 steal=0.00s (identical)
+round 11 fastref: 53.14 191.02 0.69 23286 21331 steal=0.00s (identical)
+round 12 jvm: 84.24 297.65 0.56 43334 18827 steal=0.00s (identical)
+round 12 fast: 52.49 189.31 0.61 22275 21071 steal=0.00s (identical)
+round 12 ref: 83.19 294.44 0.49 41149 20141 steal=0.00s (identical)
+round 12 fastref: 52.14 187.32 0.63 22249 21038 steal=0.00s (identical)
+round 13 jvm: 81.16 287.79 0.47 39613 19572 steal=0.00s (identical)
+round 13 fast: 52.68 189.72 0.64 22416 21458 steal=0.00s (identical)
+round 13 ref: 81.90 290.33 0.46 41139 19396 steal=0.00s (identical)
+round 13 fastref: 52.46 188.20 0.74 22520 21505 steal=0.00s (identical)
+round 14 jvm: 84.03 297.08 0.54 42601 18977 steal=0.00s (identical)
+round 14 fast: 54.88 196.51 0.95 23353 17626 steal=0.00s (identical)
+round 14 ref: 83.82 296.65 0.49 42015 20291 steal=0.00s (identical)
+round 14 fastref: 53.90 193.26 0.64 23067 20700 steal=0.00s (identical)
+blast median wall: 84.29 s
+jvm median wall: 83.195 s
+almost median wall: 80.96 s
+blastfast median wall: 55.55 s
+fast median wall: 53.545 s
+ref median wall: 83.77 s
+fastref median wall: 52.805 s
+== perf stat
+events of this core: stall_frontend:u stall_backend:u l1d_cache_refill:u l1d_cache:u
+blast: instructions:u=2808.7G cycles:u=1120.2G branches:u=503.3G branch-misses:u=25.2G stall_frontend:u=139.4G stall_backend:u=174.0G l1d_cache_refill:u=4.8G l1d_cache:u=764.6G (identical)
+jvm: instructions:u=3267.9G cycles:u=1004.2G branches:u=352.9G branch-misses:u=10.9G stall_frontend:u=55.8G stall_backend:u=166.2G l1d_cache_refill:u=2.6G l1d_cache:u=828.5G (identical)
+almost: instructions:u=3132.0G cycles:u=966.6G branches:u=340.3G branch-misses:u=10.3G stall_frontend:u=53.7G stall_backend:u=172.2G l1d_cache_refill:u=2.7G l1d_cache:u=766.7G (identical)
+blastfast: instructions:u=1838.4G cycles:u=747.7G branches:u=348.2G branch-misses:u=16.7G stall_frontend:u=103.6G stall_backend:u=139.4G l1d_cache_refill:u=2.9G l1d_cache:u=503.7G (identical)
+fast: instructions:u=2045.6G cycles:u=651.1G branches:u=212.4G branch-misses:u=5.7G stall_frontend:u=35.2G stall_backend:u=145.5G l1d_cache_refill:u=3.0G l1d_cache:u=523.0G (identical)
+ref: instructions:u=3338.2G cycles:u=1004.7G branches:u=328.6G branch-misses:u=9.8G stall_frontend:u=50.3G stall_backend:u=190.1G l1d_cache_refill:u=2.6G l1d_cache:u=816.6G (identical)
+fastref: instructions:u=2048.5G cycles:u=643.1G branches:u=211.5G branch-misses:u=5.5G stall_frontend:u=34.2G stall_backend:u=140.0G l1d_cache_refill:u=3.0G l1d_cache:u=524.4G (identical)
+== async-profiler (jvm)
+flame graph: target/compare/jvm-profile.html (identical)
+self time, top 15 methods:
+ 27.54%  GappedAligner$Rows.rows_[j]
+ 15.05%  BatchWordFinder.find_[j]
+ 11.83%  GappedAligner$ExRows.scoreRows_[j]
+ 10.25%  WordFinder.extendLeft_[i]
+  9.13%  GappedAligner$ExRows.row_[j]
+  3.75%  OptimizeTargetFreq.optimize_[j]
+  3.16%  WordFinder.extendRight_[i]
+  3.10%  __ieee754_log
+  2.20%  OptimizeTargetFreq.factorLtriangPosDef_[j]
+  1.82%  WordFinder.extendTwoHit_[i]
+  0.80%  WordFinder.next_[i]
+  0.78%  OptimizeTargetFreq.multiplyByA_[j]
+  0.77%  OptimizeTargetFreq.stepBound_[j]
+  0.55%  OptimizeTargetFreq.multiplyByAtranspose_[j]
+  0.45%  OptimizeTargetFreq.euclideanNorm_[j]
+== machine code (jvm)
+cycles:u samples (identical); the full listing per method in jvm-machcode.txt:
+1785835 samples, 90.46% in printed compiled methods (9.54% elsewhere: interpreter, stubs, native, unprinted code)
+the 15 printed compiled methods with the most:
+   30.05%  c2 swiss.sib.blastp4j.seed.BatchWordFinder/0x00003f8001081c00::find
+   26.59%  c2 swiss.sib.blastp4j.align.GappedAligner$Rows/0x00003f8001084800::rows
+   11.42%  c2 swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003f800108a400::scoreRows
+    8.75%  c2 swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003f800108a400::row
+    3.60%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::optimize
+    2.22%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::factorLtriangPosDef
+    0.73%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::multiplyByA
+    0.72%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::stepBound
+    0.48%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::solveLtriangPosDef
+    0.47%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::euclideanNorm
+    0.47%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::multiplyByAtranspose
+    0.46%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::scaledSymmetricProductA
+    0.45%  c2 swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003f800108a400::rows
+    0.35%  c2 swiss.sib.blastp4j.seed.BatchWordFinder/0x00003f8001081c00::find
+    0.34%  c2 swiss.sib.blastp4j.compo.CompoRedo$Query::&lt;init&gt;
+
+the 40 instructions with the most samples:
+    6.30%  0xff8137d1dc8c  cmp w23, w2                                      swiss.sib.blastp4j.align.GappedAligner$Rows/0x00003f8001084800::rows
+    4.76%  0xff8137d1dc94  sub w17, w23, #0xc                               swiss.sib.blastp4j.align.GappedAligner$Rows/0x00003f8001084800::rows
+    2.53%  0xff8137d5151c  cmp w14, w10                                     swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003f800108a400::scoreRows
+    2.49%  0xff8137d46d90  ldr w2, [x11, #12]                               swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003f800108a400::row
+    1.90%  0xff8137d51524  ldr w1, [sp, #124]                               swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003f800108a400::scoreRows
+    1.76%  0xff8137d4a534  cmp w25, w17                                     swiss.sib.blastp4j.seed.BatchWordFinder/0x00003f8001081c00::find
+    1.62%  0xff8137d1dc60  add x17, x16, w3, sxtw                           swiss.sib.blastp4j.align.GappedAligner$Rows/0x00003f8001084800::rows
+    1.47%  0xff8137d46e20  add x2, x6, x2                                   swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003f800108a400::row
+    1.31%  0xff8137d4a550  sub w11, w0, #0x28                               swiss.sib.blastp4j.seed.BatchWordFinder/0x00003f8001081c00::find
+    1.25%  0xff8137d1dcb0  b 0x0000ff8137d1dc30                             swiss.sib.blastp4j.align.GappedAligner$Rows/0x00003f8001084800::rows
+    1.23%  0xff8137d4a5bc  sub w11, w18, #0x28                              swiss.sib.blastp4j.seed.BatchWordFinder/0x00003f8001081c00::find
+    1.19%  0xff8137d51518  ldr w23, [x15, #12]                              swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003f800108a400::scoreRows
+    1.04%  0xff8137d1dcc4  orr w1, wzr, #0xc0000000                         swiss.sib.blastp4j.align.GappedAligner$Rows/0x00003f8001084800::rows
+    0.91%  0xff8137d4a6e4  cmp w2, w11                                      swiss.sib.blastp4j.seed.BatchWordFinder/0x00003f8001081c00::find
+    0.90%  0xff8137d4a3d8  cmp w10, w4                                      swiss.sib.blastp4j.seed.BatchWordFinder/0x00003f8001081c00::find
+    0.87%  0xff8137d4a744  b 0x0000ff8137d4a680                             swiss.sib.blastp4j.seed.BatchWordFinder/0x00003f8001081c00::find
+    0.74%  0xff8137d4a73c  cmp w2, w3                                       swiss.sib.blastp4j.seed.BatchWordFinder/0x00003f8001081c00::find
+    0.69%  0xff8137d1dc54  lsl w17, w3, #1                                  swiss.sib.blastp4j.align.GappedAligner$Rows/0x00003f8001084800::rows
+    0.61%  0xff8137d1dca8  cmp w23, w0                                      swiss.sib.blastp4j.align.GappedAligner$Rows/0x00003f8001084800::rows
+    0.59%  0xff8137d4a5a0  ldr w10, [sp, #52]                               swiss.sib.blastp4j.seed.BatchWordFinder/0x00003f8001081c00::find
+    0.57%  0xff8137d4a688  sub w19, w19, #0x2                               swiss.sib.blastp4j.seed.BatchWordFinder/0x00003f8001081c00::find
+    0.56%  0xff8137d4a5dc  ldr w11, [sp, #144]                              swiss.sib.blastp4j.seed.BatchWordFinder/0x00003f8001081c00::find
+    0.54%  0xff8137d49b68  ldr w10, [sp, #212]                              swiss.sib.blastp4j.seed.BatchWordFinder/0x00003f8001081c00::find
+    0.54%  0xff8137d4a574  cmp w25, w13                                     swiss.sib.blastp4j.seed.BatchWordFinder/0x00003f8001081c00::find
+    0.52%  0xff8137d4a6dc  cmp w2, w3                                       swiss.sib.blastp4j.seed.BatchWordFinder/0x00003f8001081c00::find
+    0.51%  0xff8137d1dc70  cmp w21, w1                                      swiss.sib.blastp4j.align.GappedAligner$Rows/0x00003f8001084800::rows
+    0.51%  0xff8137d4a5f8  ldr w11, [sp, #52]                               swiss.sib.blastp4j.seed.BatchWordFinder/0x00003f8001081c00::find
+    0.50%  0xff8137d514a0  sub w15, w14, #0x180                             swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003f800108a400::scoreRows
+    0.50%  0xff8137d1dc9c  cmp w1, w17                                      swiss.sib.blastp4j.align.GappedAligner$Rows/0x00003f8001084800::rows
+    0.50%  0xff8137d49cdc  cmp w12, w17                                     swiss.sib.blastp4j.seed.BatchWordFinder/0x00003f8001081c00::find
+    0.49%  0xff8137d46da0  sub w13, w22, w12                                swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003f800108a400::row
+    0.47%  0xff8137d4a738  add w2, w15, w2                                  swiss.sib.blastp4j.seed.BatchWordFinder/0x00003f8001081c00::find
+    0.47%  0xff8137d46d8c  csel w17, wzr, w17, gt                           swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003f800108a400::row
+    0.45%  0xff8137d4a6d8  add w2, w2, w10                                  swiss.sib.blastp4j.seed.BatchWordFinder/0x00003f8001081c00::find
+    0.42%  0xff8137d1dc88  ldr w4, [x17, #12]                               swiss.sib.blastp4j.align.GappedAligner$Rows/0x00003f8001084800::rows
+    0.42%  0xff8137d514ec  add w1, w1, w4                                   swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003f800108a400::scoreRows
+    0.41%  0xff8137d1dc64  cmp w19, w22                                     swiss.sib.blastp4j.align.GappedAligner$Rows/0x00003f8001084800::rows
+    0.40%  0xff8137d1dc6c  ldrb w4, [x17, #12]                              swiss.sib.blastp4j.align.GappedAligner$Rows/0x00003f8001084800::rows
+    0.40%  0xff8137d1dc5c  ldr w22, [x24, #16]                              swiss.sib.blastp4j.align.GappedAligner$Rows/0x00003f8001084800::rows
+    0.39%  0xff8137d1dc80  add x17, x20, w1, sxtw #2                        swiss.sib.blastp4j.align.GappedAligner$Rows/0x00003f8001084800::rows
+
+hardware events by method (jvm-events.txt):
+totals: cycles 1032.8G, branch-misses 10.9G, l1d_cache 865.1G, l1d_cache_refill 3.0G, stall_backend 170.5G, stall_frontend 62.3G
+share of each event&#x27;s total (per 1,000 cycles in the method, scaled to perf stat&#x27;s counts per cycle):
+                                                                    cycles             branch-misses                 l1d_cache          l1d_cache_refill             stall_backend            stall_frontend
+4j.seed.BatchWordFinder/0x00003f8001081c00::find                    30.28%          34.10% (  12.2)          30.27% ( 824.8)          58.40% (   5.0)          37.40% ( 204.4)          27.05% (  49.6)
+lign.GappedAligner$Rows/0x00003f8001084800::rows                    26.86%          33.01% (  13.3)          24.89% ( 764.7)           1.89% (   0.2)          19.47% ( 120.0)          24.83% (  51.4)
+ppedAligner$ExRows/0x00003f800108a400::scoreRows                    11.58%           9.19% (   8.6)          13.46% ( 958.9)           0.66% (   0.1)           6.82% (  97.5)           6.92% (  33.2)
+ign.GappedAligner$ExRows/0x00003f800108a400::row                     8.87%           9.91% (  12.1)           7.51% ( 698.4)           1.86% (   0.5)           6.49% ( 121.1)           7.52% (  47.1)
+.sib.blastp4j.compo.OptimizeTargetFreq::optimize                     3.63%           1.87% (   5.6)           4.25% ( 966.9)           1.59% (   1.1)           7.01% ( 319.9)           1.40% (  21.4)
+4j.compo.OptimizeTargetFreq::factorLtriangPosDef                     2.24%           0.04% (   0.2)           2.59% ( 954.4)           0.08% (   0.1)           2.06% ( 151.8)           0.08% (   1.9)
+b.blastp4j.compo.OptimizeTargetFreq::multiplyByA                     0.73%           0.09% (   1.3)           0.98% (1105.0)           0.47% (   1.7)           0.44% (  98.9)           0.16% (  11.9)
+sib.blastp4j.compo.OptimizeTargetFreq::stepBound                     0.73%           1.67% (  24.9)           0.52% ( 586.6)           0.12% (   0.4)           0.67% ( 152.0)           1.48% ( 113.6)
+p4j.compo.OptimizeTargetFreq::solveLtriangPosDef                     0.49%           0.01% (   0.2)           0.79% (1336.9)           0.05% (   0.2)           0.37% ( 124.8)           0.03% (   3.6)
+blastp4j.compo.OptimizeTargetFreq::euclideanNorm                     0.48%           0.37% (   8.3)           0.21% ( 367.4)           0.04% (   0.2)           0.83% ( 288.5)           0.31% (  35.6)
+j.compo.OptimizeTargetFreq::multiplyByAtranspose                     0.47%           0.01% (   0.2)           0.89% (1550.7)           0.24% (   1.3)           0.36% ( 125.7)           0.06% (   6.7)
+ompo.OptimizeTargetFreq::scaledSymmetricProductA                     0.46%           0.01% (   0.1)           0.63% (1130.5)           1.05% (   5.9)           0.73% ( 264.1)           0.05% (   5.5)
+gn.GappedAligner$ExRows/0x00003f800108a400::rows                     0.46%           0.19% (   4.6)           0.44% ( 794.3)           0.32% (   1.8)           0.38% ( 137.7)           0.20% (  24.6)
+swiss.sib.blastp4j.compo.CompoRedo$Query::&lt;init&gt;                     0.35%           0.40% (  12.5)           0.32% ( 764.0)           0.72% (   5.4)           0.46% ( 222.1)           0.32% (  51.6)
+j.compo.CompositionAdjustment::scoresStdAlphabet                     0.34%           0.26% (   8.2)           0.32% ( 784.4)           0.71% (   5.4)           0.34% ( 166.8)           0.43% (  69.9)
+elsewhere                                                            9.35%                     6.24%                     9.03%                    25.48%                    13.13%                    25.63%
+== async-profiler (almost)
+flame graph: target/compare/almost-profile.html (identical)
+self time, top 15 methods:
+ 28.58%  GappedAligner$Rows.rows_[j]
+ 15.91%  BatchWordFinder.find_[j]
+ 12.21%  GappedAligner$ExRows.scoreRows_[j]
+ 10.97%  WordFinder.extendLeft_[i]
+  9.62%  GappedAligner$ExRows.row_[j]
+  3.01%  WordFinder.extendRight_[i]
+  2.98%  logd2_u10advsimd
+  2.25%  DoubleVector.reduceLanesTemplate_[i]
+  1.88%  WordFinder.extendTwoHit_[i]
+  1.51%  DoubleVector.zero_[i]
+  1.00%  DoubleVector.intoArray_[i]
+  0.92%  WordFinder.next_[i]
+  0.45%  GappedAligner$ExRows.rows_[j]
+  0.40%  GappedAligner.letterA_[i]
+  0.31%  GappedAligner.bLetters_[i]
+== machine code (almost)
+cycles:u samples (identical); the full listing per method in almost-machcode.txt:
+1725579 samples, 88.50% in printed compiled methods (11.50% elsewhere: interpreter, stubs, native, unprinted code)
+the 15 printed compiled methods with the most:
+   31.30%  c2 swiss.sib.blastp4j.seed.BatchWordFinder/0x0000700001081c00::find
+   27.38%  c2 swiss.sib.blastp4j.align.GappedAligner$Rows/0x0000700001084800::rows
+   11.71%  c2 swiss.sib.blastp4j.align.GappedAligner$ExRows/0x000070000108a400::scoreRows
+    9.05%  c2 swiss.sib.blastp4j.align.GappedAligner$ExRows/0x000070000108a400::row
+    1.87%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreqFast::optimize
+    1.56%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreqFast::factorLtriangPosDef
+    0.49%  c2 swiss.sib.blastp4j.compo.CompositionAdjustment::scoresStdAlphabet
+    0.47%  c2 swiss.sib.blastp4j.align.GappedAligner$ExRows/0x000070000108a400::rows
+    0.38%  c2 swiss.sib.blastp4j.seed.BatchWordFinder/0x0000700001081c00::find
+    0.37%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreqFast::axpby
+    0.35%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreqFast::stepBound
+    0.34%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreqFast::solveLtriangPosDef
+    0.30%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreqFast::multiplyByA
+    0.30%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreqFast::scaledSymmetricProductA
+    0.26%  c2 swiss.sib.blastp4j.align.GappedAligner::semiGapped
+
+the 40 instructions with the most samples:
+    6.56%  0xfff7f7d2080c  cmp w23, w2                                      swiss.sib.blastp4j.align.GappedAligner$Rows/0x0000700001084800::rows
+    4.95%  0xfff7f7d20814  sub w17, w23, #0xc                               swiss.sib.blastp4j.align.GappedAligner$Rows/0x0000700001084800::rows
+    2.57%  0xfff7f7d59690  ldr w2, [x11, #12]                               swiss.sib.blastp4j.align.GappedAligner$ExRows/0x000070000108a400::row
+    2.57%  0xfff7f7d63618  cmp w22, w10                                     swiss.sib.blastp4j.align.GappedAligner$ExRows/0x000070000108a400::scoreRows
+    2.02%  0xfff7f7d63620  sub w3, w22, #0x180                              swiss.sib.blastp4j.align.GappedAligner$ExRows/0x000070000108a400::scoreRows
+    1.80%  0xfff7f7d64a50  cmp w23, w17                                     swiss.sib.blastp4j.seed.BatchWordFinder/0x0000700001081c00::find
+    1.67%  0xfff7f7d207e0  add x17, x16, w3, sxtw                           swiss.sib.blastp4j.align.GappedAligner$Rows/0x0000700001084800::rows
+    1.52%  0xfff7f7d59720  add x2, x6, x2                                   swiss.sib.blastp4j.align.GappedAligner$ExRows/0x000070000108a400::row
+    1.44%  0xfff7f7d64a70  sub w11, w16, #0x28                              swiss.sib.blastp4j.seed.BatchWordFinder/0x0000700001081c00::find
+    1.33%  0xfff7f7d63614  ldr w25, [x13, #12]                              swiss.sib.blastp4j.align.GappedAligner$ExRows/0x000070000108a400::scoreRows
+    1.30%  0xfff7f7d20830  b 0x0000fff7f7d207b0                             swiss.sib.blastp4j.align.GappedAligner$Rows/0x0000700001084800::rows
+    1.22%  0xfff7f7d64adc  sub w11, w0, #0x28                               swiss.sib.blastp4j.seed.BatchWordFinder/0x0000700001081c00::find
+    1.07%  0xfff7f7d2083c  str w27, [x24, #12]                              swiss.sib.blastp4j.align.GappedAligner$Rows/0x0000700001084800::rows
+    0.93%  0xfff7f7d64c04  cmp w6, w15                                      swiss.sib.blastp4j.seed.BatchWordFinder/0x0000700001081c00::find
+    0.93%  0xfff7f7d64900  cmp w10, w6                                      swiss.sib.blastp4j.seed.BatchWordFinder/0x0000700001081c00::find
+    0.89%  0xfff7f7d64c64  b 0x0000fff7f7d64ba0                             swiss.sib.blastp4j.seed.BatchWordFinder/0x0000700001081c00::find
+    0.76%  0xfff7f7d64c5c  cmp w0, w2                                       swiss.sib.blastp4j.seed.BatchWordFinder/0x0000700001081c00::find
+    0.71%  0xfff7f7d207d4  lsl w17, w3, #1                                  swiss.sib.blastp4j.align.GappedAligner$Rows/0x0000700001084800::rows
+    0.67%  0xfff7f7d64ac0  ldr w10, [sp, #52]                               swiss.sib.blastp4j.seed.BatchWordFinder/0x0000700001081c00::find
+    0.63%  0xfff7f7d20828  cmp w23, w0                                      swiss.sib.blastp4j.align.GappedAligner$Rows/0x0000700001084800::rows
+    0.63%  0xfff7f7d64b18  ldr w11, [sp, #52]                               swiss.sib.blastp4j.seed.BatchWordFinder/0x0000700001081c00::find
+    0.62%  0xfff7f7d64afc  ldr w10, [sp, #144]                              swiss.sib.blastp4j.seed.BatchWordFinder/0x0000700001081c00::find
+    0.61%  0xfff7f7d64ba8  sub w19, w19, #0x2                               swiss.sib.blastp4j.seed.BatchWordFinder/0x0000700001081c00::find
+    0.61%  0xfff7f7d6421c  cmp w10, w4                                      swiss.sib.blastp4j.seed.BatchWordFinder/0x0000700001081c00::find
+    0.58%  0xfff7f7d64a94  cmp w23, w15                                     swiss.sib.blastp4j.seed.BatchWordFinder/0x0000700001081c00::find
+    0.57%  0xfff7f7d64bfc  cmp w6, w2                                       swiss.sib.blastp4j.seed.BatchWordFinder/0x0000700001081c00::find
+    0.53%  0xfff7f7d207f0  cmp w21, w1                                      swiss.sib.blastp4j.align.GappedAligner$Rows/0x0000700001084800::rows
+    0.52%  0xfff7f7d2081c  cmp w1, w17                                      swiss.sib.blastp4j.align.GappedAligner$Rows/0x0000700001084800::rows
+    0.52%  0xfff7f7d596a0  sub w13, w22, w12                                swiss.sib.blastp4j.align.GappedAligner$ExRows/0x000070000108a400::row
+    0.50%  0xfff7f7d5968c  csel w17, wzr, w17, gt                           swiss.sib.blastp4j.align.GappedAligner$ExRows/0x000070000108a400::row
+    0.48%  0xfff7f7d64c58  add w0, w0, w6                                   swiss.sib.blastp4j.seed.BatchWordFinder/0x0000700001081c00::find
+    0.43%  0xfff7f7d635e8  add w23, w15, w5                                 swiss.sib.blastp4j.align.GappedAligner$ExRows/0x000070000108a400::scoreRows
+    0.42%  0xfff7f7d20808  ldr w4, [x17, #12]                               swiss.sib.blastp4j.align.GappedAligner$Rows/0x0000700001084800::rows
+    0.42%  0xfff7f7d207e4  cmp w19, w22                                     swiss.sib.blastp4j.align.GappedAligner$Rows/0x0000700001084800::rows
+    0.42%  0xfff7f7d207ec  ldrb w4, [x17, #12]                              swiss.sib.blastp4j.align.GappedAligner$Rows/0x0000700001084800::rows
+    0.41%  0xfff7f7d64bf8  add w6, w0, w13                                  swiss.sib.blastp4j.seed.BatchWordFinder/0x0000700001081c00::find
+    0.41%  0xfff7f7d207f8  and w1, w4, #0x1f                                swiss.sib.blastp4j.align.GappedAligner$Rows/0x0000700001084800::rows
+    0.41%  0xfff7f7d20804  ldr w21, [x24, #12]                              swiss.sib.blastp4j.align.GappedAligner$Rows/0x0000700001084800::rows
+    0.41%  0xfff7f7d20800  add x17, x20, w1, sxtw #2                        swiss.sib.blastp4j.align.GappedAligner$Rows/0x0000700001084800::rows
+    0.40%  0xfff7f7d635b0  cmp w15, w3                                      swiss.sib.blastp4j.align.GappedAligner$ExRows/0x000070000108a400::scoreRows
+
+hardware events by method (almost-events.txt):
+totals: cycles 998.6G, branch-misses 10.3G, l1d_cache 804.2G, l1d_cache_refill 3.2G, stall_backend 179.4G, stall_frontend 59.8G
+share of each event&#x27;s total (per 1,000 cycles in the method, scaled to perf stat&#x27;s counts per cycle):
+                                                                    cycles             branch-misses                 l1d_cache          l1d_cache_refill             stall_backend            stall_frontend
+4j.seed.BatchWordFinder/0x0000700001081c00::find                    31.52%          36.25% (  12.2)          31.87% ( 802.0)          56.50% (   4.9)          36.54% ( 206.5)          29.13% (  51.3)
+lign.GappedAligner$Rows/0x0000700001084800::rows                    27.63%          34.38% (  13.2)          26.91% ( 772.6)           1.87% (   0.2)          18.69% ( 120.5)          25.78% (  51.8)
+ppedAligner$ExRows/0x000070000108a400::scoreRows                    11.91%           9.50% (   8.5)          14.37% ( 957.5)           0.65% (   0.1)           7.39% ( 110.6)           7.43% (  34.6)
+ign.GappedAligner$ExRows/0x000070000108a400::row                     9.19%          10.55% (  12.2)           8.08% ( 698.0)           1.80% (   0.5)           6.13% ( 118.8)           7.94% (  48.0)
+.blastp4j.compo.OptimizeTargetFreqFast::optimize                     1.89%           0.06% (   0.3)           1.91% ( 798.9)           0.65% (   0.9)           2.29% ( 215.1)           0.20% (   5.9)
+ompo.OptimizeTargetFreqFast::factorLtriangPosDef                     1.57%           0.02% (   0.2)           1.70% ( 856.2)           0.08% (   0.1)           1.24% ( 140.1)           0.08% (   2.9)
+j.compo.CompositionAdjustment::scoresStdAlphabet                     0.49%           0.23% (   5.1)           0.38% ( 604.8)           0.68% (   3.8)           0.82% ( 297.3)           0.40% (  45.2)
+gn.GappedAligner$ExRows/0x000070000108a400::rows                     0.47%           0.20% (   4.6)           0.47% ( 780.1)           0.32% (   1.8)           0.36% ( 134.0)           0.23% (  27.4)
+sib.blastp4j.compo.OptimizeTargetFreqFast::axpby                     0.37%           0.03% (   0.8)           0.54% (1156.9)           0.37% (   2.8)           0.44% ( 211.8)           0.08% (  12.2)
+4j.seed.BatchWordFinder/0x0000700001081c00::find                     0.37%           0.42% (  12.1)           0.34% ( 728.5)           0.71% (   5.3)           0.53% ( 257.1)           0.33% (  50.4)
+blastp4j.compo.OptimizeTargetFreqFast::stepBound                     0.36%           0.00% (   0.1)           0.16% ( 345.4)           0.07% (   0.5)           1.35% ( 672.0)           0.02% (   3.1)
+compo.OptimizeTargetFreqFast::solveLtriangPosDef                     0.34%           0.01% (   0.4)           0.42% ( 974.8)           0.03% (   0.3)           0.37% ( 195.8)           0.03% (   5.1)
+astp4j.compo.OptimizeTargetFreqFast::multiplyByA                     0.31%           0.01% (   0.3)           0.49% (1263.5)           0.17% (   1.5)           0.16% (  94.5)           0.04% (   7.7)
+.OptimizeTargetFreqFast::scaledSymmetricProductA                     0.31%           0.02% (   0.8)           0.36% ( 942.3)           0.83% (   7.4)           0.31% ( 180.3)           0.06% (  10.3)
+iss.sib.blastp4j.align.GappedAligner::semiGapped                     0.27%           0.16% (   6.4)           0.57% (1682.2)           0.46% (   4.8)           0.09% (  58.2)           0.23% (  47.5)
+elsewhere                                                           10.65%                     5.83%                     8.76%                    29.33%                    20.77%                    24.90%
+== async-profiler (fast)
+flame graph: target/compare/fast-profile.html (identical)
+self time, top 15 methods:
+ 19.30%  GappedAligner$ExRows.row_[j]
+ 18.38%  GappedAligner$Rows.rows_[j]
+ 16.03%  GappedAligner$ExRows.scoreRows_[j]
+ 10.04%  FastBatchWordFinder.find_[j]
+  5.94%  OptimizeTargetFreq.optimize_[j]
+  5.00%  __ieee754_log
+  3.44%  OptimizeTargetFreq.factorLtriangPosDef_[j]
+  1.53%  IntVector128$IntMask128.toLong_[i]
+  1.06%  OptimizeTargetFreq.multiplyByA_[j]
+  0.99%  OptimizeTargetFreq.stepBound_[j]
+  0.93%  FastBatchWordFinder.positionsWithHits_[j]
+  0.76%  GappedAligner$ExRows.rows_[j]
+  0.72%  OptimizeTargetFreq.solveLtriangPosDef_[j]
+  0.71%  OptimizeTargetFreq.euclideanNorm_[j]
+  0.66%  OptimizeTargetFreq.scaledSymmetricProductA_[j]
+== machine code (fast)
+cycles:u samples (identical); the full listing per method in fast-machcode.txt:
+1182124 samples, 79.54% in printed compiled methods (20.46% elsewhere: interpreter, stubs, native, unprinted code)
+the 15 printed compiled methods with the most:
+   17.91%  c2 swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003fc00108a000::row
+   17.45%  c2 swiss.sib.blastp4j.align.GappedAligner$Rows/0x00003fc001081c00::rows
+   14.85%  c2 swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003fc00108a000::scoreRows
+    8.79%  c2 swiss.sib.blastp4j.seed.FastBatchWordFinder::find
+    5.30%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::optimize
+    3.25%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::factorLtriangPosDef
+    2.17%  c2 swiss.sib.blastp4j.seed.FastBatchWordFinder::positionsWithHits
+    1.06%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::stepBound
+    1.06%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::multiplyByA
+    0.89%  c2 swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003fc00108a000::rows
+    0.71%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::solveLtriangPosDef
+    0.70%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::euclideanNorm
+    0.69%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::multiplyByAtranspose
+    0.66%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::scaledSymmetricProductA
+    0.60%  c2 swiss.sib.blastp4j.seed.FastWordFinder::extendTwoHit
+
+the 40 instructions with the most samples:
+    5.08%  0xff1207d4a790  ldr w2, [x11, #12]                               swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003fc00108a000::row
+    4.18%  0xff1207d2614c  cmp w23, w2                                      swiss.sib.blastp4j.align.GappedAligner$Rows/0x00003fc001081c00::rows
+    3.30%  0xff1207d87458  cmp w16, w10                                     swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003fc00108a000::scoreRows
+    3.22%  0xff1207d26154  sub w17, w23, #0xc                               swiss.sib.blastp4j.align.GappedAligner$Rows/0x00003fc001081c00::rows
+    3.03%  0xff1207d4a820  add x2, x6, x2                                   swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003fc00108a000::row
+    2.94%  0xff1207d7149c  cmp w10, w3                                      swiss.sib.blastp4j.seed.FastBatchWordFinder::find
+    2.51%  0xff1207d87460  sub w5, w16, #0x180                              swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003fc00108a000::scoreRows
+    2.36%  0xff1207d713a0  ldr w10, [sp, #68]                               swiss.sib.blastp4j.seed.FastBatchWordFinder::find
+    1.63%  0xff1207d87454  ldr w13, [x13, #12]                              swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003fc00108a000::scoreRows
+    1.03%  0xff1207d4a7a0  sub w13, w22, w12                                swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003fc00108a000::row
+    1.02%  0xff1207d26120  add x17, x16, w3, sxtw                           swiss.sib.blastp4j.align.GappedAligner$Rows/0x00003fc001081c00::rows
+    0.98%  0xff1207d4a78c  csel w17, wzr, w17, gt                           swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003fc00108a000::row
+    0.83%  0xff1207d26170  b 0x0000ff1207d260f0                             swiss.sib.blastp4j.align.GappedAligner$Rows/0x00003fc001081c00::rows
+    0.78%  0xff1207d71498  add w16, w13, w16                                swiss.sib.blastp4j.seed.FastBatchWordFinder::find
+    0.61%  0xff1207d2617c  str w27, [x24, #12]                              swiss.sib.blastp4j.align.GappedAligner$Rows/0x00003fc001081c00::rows
+    0.58%  0xff1207d4a830  ldr w20, [sp, #80]                               swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003fc00108a000::row
+    0.54%  0xff1207d87428  add w21, w21, w7                                 swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003fc00108a000::scoreRows
+    0.52%  0xff1207d4a804  cmp w14, w24                                     swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003fc00108a000::row
+    0.50%  0xff1207d873f0  cmp w19, w5                                      swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003fc00108a000::scoreRows
+    0.49%  0xff1207d5d008  ldr d17, [x24, #16]                              swiss.sib.blastp4j.compo.OptimizeTargetFreq::factorLtriangPosDef
+    0.48%  0xff1207d713c8  ldp w14, w11, [sp, #24]                          swiss.sib.blastp4j.seed.FastBatchWordFinder::find
+    0.48%  0xff1207d4a784  cmp w16, w1                                      swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003fc00108a000::row
+    0.45%  0xff1207d8748c  str w26, [x23, #12]                              swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003fc00108a000::scoreRows
+    0.44%  0xff1207d26114  lsl w17, w3, #1                                  swiss.sib.blastp4j.align.GappedAligner$Rows/0x00003fc001081c00::rows
+    0.40%  0xff1207d26168  cmp w23, w0                                      swiss.sib.blastp4j.align.GappedAligner$Rows/0x00003fc001081c00::rows
+    0.39%  0xff1207d87478  cmp w16, w3                                      swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003fc00108a000::scoreRows
+    0.36%  0xff1207d4a7e4  cmp w16, w13                                     swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003fc00108a000::row
+    0.34%  0xff1207d4a860  b 0x0000ff1207d4a784                             swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003fc00108a000::row
+    0.34%  0xff1207d4a788  ldr w1, [x19, #12]                               swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003fc00108a000::row
+    0.34%  0xff1207d26130  cmp w21, w1                                      swiss.sib.blastp4j.align.GappedAligner$Rows/0x00003fc001081c00::rows
+    0.33%  0xff1207d2615c  cmp w1, w17                                      swiss.sib.blastp4j.align.GappedAligner$Rows/0x00003fc001081c00::rows
+    0.31%  0xff1207d87468  cmp w19, w5                                      swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003fc00108a000::scoreRows
+    0.30%  0xff1207d87414  sxtw x13, w4                                     swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003fc00108a000::scoreRows
+    0.29%  0xff1207d87434  cmp w16, w19                                     swiss.sib.blastp4j.align.GappedAligner$ExRows/0x00003fc00108a000::scoreRows
+    0.29%  0xff1207d6e0ac  cmp w27, w11                                     swiss.sib.blastp4j.compo.OptimizeTargetFreq::optimize
+    0.28%  0xff1207d6e130  ldr d17, [x20, #16]                              swiss.sib.blastp4j.compo.OptimizeTargetFreq::optimize
+    0.28%  0xff1207d26148  ldr w4, [x17, #12]                               swiss.sib.blastp4j.align.GappedAligner$Rows/0x00003fc001081c00::rows
+    0.27%  0xff1207d71554  sbfiz x14, x29, #2, #32                          swiss.sib.blastp4j.seed.FastBatchWordFinder::find
+    0.27%  0xff1207d2612c  ldrb w4, [x17, #12]                              swiss.sib.blastp4j.align.GappedAligner$Rows/0x00003fc001081c00::rows
+    0.26%  0xff1207d713f8  ldr w11, [sp, #60]                               swiss.sib.blastp4j.seed.FastBatchWordFinder::find
+
+hardware events by method (fast-events.txt):
+totals: cycles 679.9G, branch-misses 5.7G, l1d_cache 552.1G, l1d_cache_refill 3.3G, stall_backend 153.7G, stall_frontend 42.0G
+share of each event&#x27;s total (per 1,000 cycles in the method, scaled to perf stat&#x27;s counts per cycle):
+                                                                    cycles             branch-misses                 l1d_cache          l1d_cache_refill             stall_backend            stall_frontend
+ign.GappedAligner$ExRows/0x00003fc00108a000::row                    18.26%          25.35% (  12.1)          15.94% ( 701.1)           2.07% (   0.5)           9.69% ( 118.6)          14.99% (  44.3)
+lign.GappedAligner$Rows/0x00003fc001081c00::rows                    17.67%          26.11% (  12.8)          17.21% ( 782.4)           0.90% (   0.2)           9.58% ( 121.1)          15.26% (  46.7)
+ppedAligner$ExRows/0x00003fc00108a000::scoreRows                    15.16%          14.90% (   8.5)          18.24% ( 966.8)           0.55% (   0.2)           7.45% ( 109.9)           9.13% (  32.5)
+wiss.sib.blastp4j.seed.FastBatchWordFinder::find                     8.86%           5.78% (   5.7)           5.71% ( 517.3)          28.48% (  15.0)          26.75% ( 674.3)           3.97% (  24.2)
+.sib.blastp4j.compo.OptimizeTargetFreq::optimize                     5.37%           3.46% (   5.6)           6.50% ( 973.0)           1.47% (   1.3)           7.56% ( 314.6)           1.98% (  19.9)
+4j.compo.OptimizeTargetFreq::factorLtriangPosDef                     3.29%           0.08% (   0.2)           3.90% ( 950.6)           0.07% (   0.1)           2.24% ( 151.7)           0.13% (   2.1)
+tp4j.seed.FastBatchWordFinder::positionsWithHits                     2.19%           0.42% (   1.6)           2.61% ( 958.6)          16.95% (  36.0)           1.89% ( 192.7)           0.73% (  17.9)
+sib.blastp4j.compo.OptimizeTargetFreq::stepBound                     1.08%           3.39% (  27.3)           0.81% ( 604.9)           0.09% (   0.4)           0.68% ( 141.3)           2.26% ( 113.2)
+b.blastp4j.compo.OptimizeTargetFreq::multiplyByA                     1.08%           0.18% (   1.4)           1.48% (1100.7)           0.44% (   1.9)           0.47% (  96.9)           0.20% (  10.2)
+gn.GappedAligner$ExRows/0x00003fc00108a000::rows                     0.91%           0.46% (   4.4)           0.92% ( 815.1)           0.37% (   1.9)           0.55% ( 134.9)           0.34% (  20.1)
+p4j.compo.OptimizeTargetFreq::solveLtriangPosDef                     0.72%           0.03% (   0.3)           1.19% (1332.0)           0.03% (   0.2)           0.40% ( 123.8)           0.05% (   4.0)
+blastp4j.compo.OptimizeTargetFreq::euclideanNorm                     0.71%           0.67% (   8.2)           0.33% ( 369.4)           0.04% (   0.2)           0.89% ( 280.0)           0.44% (  33.9)
+j.compo.OptimizeTargetFreq::multiplyByAtranspose                     0.70%           0.02% (   0.2)           1.33% (1521.5)           0.22% (   1.5)           0.38% ( 122.1)           0.07% (   5.2)
+ompo.OptimizeTargetFreq::scaledSymmetricProductA                     0.66%           0.02% (   0.2)           0.96% (1158.0)           0.92% (   6.4)           0.78% ( 261.8)           0.08% (   6.9)
+s.sib.blastp4j.seed.FastWordFinder::extendTwoHit                     0.60%           1.39% (  20.0)           0.38% ( 503.2)           0.72% (   5.6)           0.52% ( 192.1)           0.95% (  85.0)
+elsewhere                                                           19.27%                    13.83%                    18.52%                    37.05%                    26.74%                    44.59%</pre><h3>repeat 2</h3><h4>Full search, 4 threads</h4>
+<pre>jvm: 062d8d4, ref: d54ac0c
+systems: blast jvm almost blastfast fast ref fastref; query ../data/queries.fasta (blastp-fast: ../data/fast-queries.fasta); db ../data/blastdb/sprot; 4 threads; output in target/compare
+== timing, 14 rounds (wall s, user s, sys s, involuntary and voluntary context switches, steal s), 3 of them for blast, blastfast and almost
+round 1 blast: 84.33 330.68 0.66 63685 10671 steal=0.00s (reference)
+round 1 jvm: 80.39 284.66 0.49 40131 18701 steal=0.00s (identical)
+round 1 almost: 79.70 281.05 0.53 39661 20001 steal=0.00s (identical)
+round 1 blastfast: 54.72 214.78 1.02 36393 13586 steal=0.00s (reference)
+round 1 fast: 51.88 187.27 0.58 22870 20677 steal=0.00s (identical)
+round 1 ref: 83.12 294.58 0.51 42287 21727 steal=0.00s (identical)
+round 1 fastref: 52.74 189.98 0.61 21457 20751 steal=0.00s (identical)
+round 2 blast: 83.92 329.89 0.63 60182 10932 steal=0.00s (identical)
+round 2 jvm: 82.90 293.98 0.56 42185 20963 steal=0.00s (identical)
+round 2 almost: 79.83 281.56 0.43 40657 18341 steal=0.00s (identical)
+round 2 blastfast: 54.46 214.28 1.04 37170 10836 steal=0.00s (identical)
+round 2 fast: 51.54 185.80 0.62 21380 21202 steal=0.00s (identical)
+round 2 ref: 81.79 289.91 0.48 41123 18447 steal=0.00s (identical)
+round 2 fastref: 53.84 193.42 0.63 23334 21171 steal=0.00s (identical)
+round 3 blast: 84.16 330.97 0.67 60425 10075 steal=0.00s (identical)
+round 3 jvm: 83.18 294.81 0.47 40273 18437 steal=0.00s (identical)
+round 3 almost: 80.09 282.34 0.47 40534 19664 steal=0.00s (identical)
+round 3 blastfast: 55.50 218.38 1.07 36629 13926 steal=0.00s (identical)
+round 3 fast: 52.63 189.41 0.62 22318 21279 steal=0.00s (identical)
+round 3 ref: 84.29 298.65 0.49 43140 20396 steal=0.00s (identical)
+round 3 fastref: 52.37 188.80 0.67 22722 21158 steal=0.00s (identical)
+round 4 jvm: 83.65 296.21 0.50 41852 19827 steal=0.00s (identical)
+round 4 fast: 52.22 188.39 0.60 21171 20860 steal=0.00s (identical)
+round 4 ref: 83.06 294.44 0.44 41614 19433 steal=0.00s (identical)
+round 4 fastref: 51.64 185.55 0.61 21326 21053 steal=0.00s (identical)
+round 5 jvm: 80.75 286.33 0.54 40123 19346 steal=0.00s (identical)
+round 5 fast: 51.71 185.64 0.64 21442 21342 steal=0.00s (identical)
+round 5 ref: 82.48 292.09 0.52 41296 19014 steal=0.00s (identical)
+round 5 fastref: 52.44 189.13 0.67 21306 19213 steal=0.00s (identical)
+round 6 jvm: 84.60 298.86 0.58 41455 20174 steal=0.00s (identical)
+round 6 fast: 53.77 193.50 0.61 22563 20727 steal=0.00s (identical)
+round 6 ref: 83.53 295.77 0.53 41583 20141 steal=0.00s (identical)
+round 6 fastref: 52.26 186.95 0.70 21018 21467 steal=0.00s (identical)
+round 7 jvm: 81.17 287.73 0.51 41223 18422 steal=0.00s (identical)
+round 7 fast: 54.31 194.76 0.63 23262 21002 steal=0.00s (identical)
+round 7 ref: 82.16 291.09 0.52 41070 20973 steal=0.00s (identical)
+round 7 fastref: 52.21 187.04 0.66 21912 21265 steal=0.00s (identical)
+round 8 jvm: 84.29 298.43 0.48 42378 19454 steal=0.00s (identical)
+round 8 fast: 54.20 194.43 0.67 22093 21438 steal=0.00s (identical)
+round 8 ref: 84.15 297.67 0.52 42185 18532 steal=0.00s (identical)
+round 8 fastref: 53.58 192.68 0.85 22620 17431 steal=0.00s (identical)
+round 9 jvm: 83.56 295.70 0.48 39271 20225 steal=0.00s (identical)
+round 9 fast: 52.25 188.40 0.57 22282 20685 steal=0.00s (identical)
+round 9 ref: 84.46 298.84 0.44 42457 18814 steal=0.00s (identical)
+round 9 fastref: 53.78 193.39 0.60 21967 21209 steal=0.00s (identical)
+round 10 jvm: 84.33 298.26 0.55 42107 21066 steal=0.00s (identical)
+round 10 fast: 51.27 184.13 0.59 20568 21021 steal=0.00s (identical)
+round 10 ref: 83.34 295.33 0.47 41196 19885 steal=0.00s (identical)
+round 10 fastref: 53.20 191.08 0.65 22240 21342 steal=0.00s (identical)
+round 11 jvm: 83.02 293.97 0.51 41277 19251 steal=0.00s (identical)
+round 11 fast: 53.07 191.23 0.60 22433 20849 steal=0.00s (identical)
+round 11 ref: 83.67 295.98 0.51 41924 19044 steal=0.00s (identical)
+round 11 fastref: 52.86 190.03 0.59 22178 20981 steal=0.00s (identical)
+round 12 jvm: 83.21 295.07 0.50 41366 19753 steal=0.00s (identical)
+round 12 fast: 52.12 187.48 0.61 21579 21012 steal=0.00s (identical)
+round 12 ref: 83.42 295.70 0.57 43445 19890 steal=0.00s (identical)
+round 12 fastref: 52.75 190.16 0.65 22168 21148 steal=0.00s (identical)
+round 13 jvm: 81.09 287.51 0.50 41374 17324 steal=0.00s (identical)
+round 13 fast: 53.78 193.14 0.64 22284 21595 steal=0.00s (identical)
+round 13 ref: 83.78 296.53 0.58 42028 20001 steal=0.00s (identical)
+round 13 fastref: 53.20 191.33 0.62 22534 21217 steal=0.00s (identical)
+round 14 jvm: 81.42 288.73 0.56 39300 19407 steal=0.00s (identical)
+round 14 fast: 52.42 189.05 0.58 21646 20954 steal=0.00s (identical)
+round 14 ref: 83.94 297.14 0.47 42185 21360 steal=0.00s (identical)
+round 14 fastref: 51.59 185.36 0.63 21753 20862 steal=0.00s (identical)
+blast median wall: 84.16 s
+jvm median wall: 83.1 s
+almost median wall: 79.83 s
+blastfast median wall: 54.72 s
+fast median wall: 52.335 s
+ref median wall: 83.475 s
+fastref median wall: 52.745 s
+== perf stat
+events of this core: stall_frontend:u stall_backend:u l1d_cache_refill:u l1d_cache:u
+blast: instructions:u=2806.3G cycles:u=1117.0G branches:u=502.7G branch-misses:u=25.2G stall_frontend:u=138.8G stall_backend:u=171.8G l1d_cache_refill:u=4.8G l1d_cache:u=764.0G (identical)
+jvm: instructions:u=3278.4G cycles:u=1010.1G branches:u=352.6G branch-misses:u=10.8G stall_frontend:u=56.0G stall_backend:u=171.1G l1d_cache_refill:u=2.6G l1d_cache:u=841.8G (identical)
+almost: instructions:u=3126.0G cycles:u=960.9G branches:u=339.5G branch-misses:u=10.3G stall_frontend:u=53.2G stall_backend:u=167.4G l1d_cache_refill:u=2.6G l1d_cache:u=766.0G (identical)
+blastfast: instructions:u=1839.7G cycles:u=746.6G branches:u=348.7G branch-misses:u=16.7G stall_frontend:u=103.1G stall_backend:u=138.5G l1d_cache_refill:u=2.9G l1d_cache:u=504.3G (identical)
+fast: instructions:u=2053.1G cycles:u=652.8G branches:u=212.5G branch-misses:u=5.6G stall_frontend:u=34.9G stall_backend:u=147.5G l1d_cache_refill:u=3.0G l1d_cache:u=528.0G (identical)
+ref: instructions:u=3340.1G cycles:u=1004.8G branches:u=329.6G branch-misses:u=9.8G stall_frontend:u=50.1G stall_backend:u=190.3G l1d_cache_refill:u=2.6G l1d_cache:u=817.2G (identical)
+fastref: instructions:u=2047.3G cycles:u=630.0G branches:u=210.1G branch-misses:u=4.5G stall_frontend:u=29.7G stall_backend:u=143.6G l1d_cache_refill:u=3.0G l1d_cache:u=520.0G (identical)
+== diagnostics skipped (DIAGNOSTICS=false)</pre><h3>repeat 3</h3><h4>Full search, 4 threads</h4>
+<pre>jvm: 062d8d4, ref: d54ac0c
+systems: blast jvm almost blastfast fast ref fastref; query ../data/queries.fasta (blastp-fast: ../data/fast-queries.fasta); db ../data/blastdb/sprot; 4 threads; output in target/compare
+== timing, 14 rounds (wall s, user s, sys s, involuntary and voluntary context switches, steal s), 3 of them for blast, blastfast and almost
+round 1 blast: 84.47 330.73 0.67 62093 4234 steal=0.00s (reference)
+round 1 jvm: 84.19 297.45 0.56 39462 20836 steal=0.00s (identical)
+round 1 almost: 80.72 284.27 0.52 41673 19069 steal=0.00s (identical)
+round 1 blastfast: 56.57 222.03 1.21 39260 11002 steal=0.00s (reference)
+round 1 fast: 54.20 194.76 0.69 22663 21087 steal=0.00s (identical)
+round 1 ref: 84.27 297.75 0.58 41778 19654 steal=0.00s (identical)
+round 1 fastref: 54.40 194.88 0.74 23428 21584 steal=0.00s (identical)
+round 2 blast: 84.54 332.05 0.71 60582 8593 steal=0.00s (identical)
+round 2 jvm: 82.08 290.49 0.60 41146 18892 steal=0.00s (identical)
+round 2 almost: 78.07 275.46 0.54 39939 19187 steal=0.00s (identical)
+round 2 blastfast: 56.45 221.16 1.17 38884 10127 steal=0.00s (identical)
+round 2 fast: 53.45 191.94 0.68 22825 21401 steal=0.00s (identical)
+round 2 ref: 83.71 296.20 0.51 42566 17860 steal=0.00s (identical)
+round 2 fastref: 52.36 187.54 0.68 22607 21399 steal=0.00s (identical)
+round 3 blast: 84.29 331.43 0.63 59726 8579 steal=0.00s (identical)
+round 3 jvm: 84.22 298.11 0.59 42898 15810 steal=0.00s (identical)
+round 3 almost: 81.61 287.59 0.54 39976 18633 steal=0.00s (identical)
+round 3 blastfast: 56.95 223.53 1.25 39674 17204 steal=0.00s (identical)
+round 3 fast: 53.88 193.27 0.91 23027 17611 steal=0.00s (identical)
+round 3 ref: 82.20 291.13 0.49 41177 18670 steal=0.00s (identical)
+round 3 fastref: 53.81 192.96 0.68 23233 20464 steal=0.00s (identical)
+round 4 jvm: 83.82 296.46 0.55 41623 19260 steal=0.00s (identical)
+round 4 fast: 53.04 189.64 0.74 22382 20991 steal=0.00s (identical)
+round 4 ref: 85.80 303.03 0.58 43970 20801 steal=0.00s (identical)
+round 4 fastref: 53.87 193.15 0.66 23621 21522 steal=0.00s (identical)
+round 5 jvm: 83.70 296.23 0.53 40158 17967 steal=0.00s (identical)
+round 5 fast: 53.47 191.63 0.68 23059 20929 steal=0.00s (identical)
+round 5 ref: 84.08 297.32 0.63 43132 19233 steal=0.00s (identical)
+round 5 fastref: 53.16 189.68 0.90 22493 17369 steal=0.00s (identical)
+round 6 jvm: 81.78 289.38 0.50 41195 18489 steal=0.00s (identical)
+round 6 fast: 54.58 195.50 0.66 22761 21026 steal=0.00s (identical)
+round 6 ref: 82.49 291.95 0.60 41575 16207 steal=0.00s (identical)
+round 6 fastref: 53.80 192.88 0.73 23266 21526 steal=0.00s (identical)
+round 7 jvm: 83.81 296.85 0.55 41830 18710 steal=0.00s (identical)
+round 7 fast: 54.19 194.06 0.65 22758 20889 steal=0.00s (identical)
+round 7 ref: 81.93 290.38 0.55 40808 18545 steal=0.00s (identical)
+round 7 fastref: 53.01 189.74 0.70 22420 21134 steal=0.00s (identical)
+round 8 jvm: 84.61 299.10 0.61 44193 20994 steal=0.00s (identical)
+round 8 fast: 53.75 193.09 0.82 22270 17214 steal=0.00s (identical)
+round 8 ref: 82.25 291.18 0.56 42636 19327 steal=0.00s (identical)
+round 8 fastref: 53.61 192.02 0.86 22514 17630 steal=0.00s (identical)
+round 9 jvm: 83.51 295.90 0.47 40440 18956 steal=0.00s (identical)
+round 9 fast: 53.69 192.82 0.67 23056 21394 steal=0.00s (identical)
+round 9 ref: 83.83 296.65 0.52 42887 19728 steal=0.00s (identical)
+round 9 fastref: 53.61 192.61 0.69 23142 21172 steal=0.00s (identical)
+round 10 jvm: 80.62 285.28 0.51 39218 14976 steal=0.00s (identical)
+round 10 fast: 53.68 192.75 0.70 22189 21161 steal=0.00s (identical)
+round 10 ref: 82.55 291.84 0.56 41302 19806 steal=0.00s (identical)
+round 10 fastref: 54.00 193.79 0.66 22003 20697 steal=0.00s (identical)
+round 11 jvm: 84.31 297.77 0.68 40374 19384 steal=0.00s (identical)
+round 11 fast: 53.45 191.39 0.69 21605 21015 steal=0.00s (identical)
+round 11 ref: 85.65 302.28 0.51 43032 19949 steal=0.00s (identical)
+round 11 fastref: 53.82 192.96 0.67 23601 21130 steal=0.00s (identical)
+round 12 jvm: 84.19 297.80 0.54 44084 19615 steal=0.00s (identical)
+round 12 fast: 52.95 189.48 0.69 22671 21053 steal=0.00s (identical)
+round 12 ref: 84.06 297.15 0.57 42590 19960 steal=0.00s (identical)
+round 12 fastref: 52.53 187.93 0.84 21761 17257 steal=0.00s (identical)
+round 13 jvm: 84.47 299.21 0.48 42404 20490 steal=0.00s (identical)
+round 13 fast: 52.42 187.82 0.70 22171 21177 steal=0.00s (identical)
+round 13 ref: 84.80 299.93 0.67 45171 20080 steal=0.00s (identical)
+round 13 fastref: 53.63 192.65 0.90 23843 17656 steal=0.00s (identical)
+round 14 jvm: 84.20 297.79 0.57 42802 19738 steal=0.00s (identical)
+round 14 fast: 53.59 192.17 0.71 23396 21576 steal=0.00s (identical)
+round 14 ref: 84.52 298.79 0.63 43319 19761 steal=0.00s (identical)
+round 14 fastref: 53.65 192.88 0.64 24156 20442 steal=0.00s (identical)
+blast median wall: 84.47 s
+jvm median wall: 84.005 s
+almost median wall: 80.72 s
+blastfast median wall: 56.57 s
+fast median wall: 53.635 s
+ref median wall: 83.945 s
+fastref median wall: 53.64 s
+== perf stat
+events of this core: stall_frontend:u stall_backend:u l1d_cache_refill:u l1d_cache:u
+blast: instructions:u=2807.5G cycles:u=1119.6G branches:u=503.0G branch-misses:u=25.2G stall_frontend:u=139.6G stall_backend:u=173.4G l1d_cache_refill:u=4.7G l1d_cache:u=764.3G (identical)
+jvm: instructions:u=3255.9G cycles:u=999.6G branches:u=352.8G branch-misses:u=10.9G stall_frontend:u=55.8G stall_backend:u=165.0G l1d_cache_refill:u=2.6G l1d_cache:u=825.1G (identical)
+almost: instructions:u=3146.0G cycles:u=963.2G branches:u=343.8G branch-misses:u=10.1G stall_frontend:u=52.5G stall_backend:u=168.4G l1d_cache_refill:u=2.7G l1d_cache:u=773.1G (identical)
+blastfast: instructions:u=1840.7G cycles:u=748.5G branches:u=349.0G branch-misses:u=16.7G stall_frontend:u=104.3G stall_backend:u=138.8G l1d_cache_refill:u=2.9G l1d_cache:u=504.8G (identical)
+fast: instructions:u=2047.2G cycles:u=648.6G branches:u=211.7G branch-misses:u=5.6G stall_frontend:u=34.3G stall_backend:u=145.6G l1d_cache_refill:u=2.9G l1d_cache:u=526.8G (identical)
+ref: instructions:u=3342.4G cycles:u=1006.5G branches:u=329.5G branch-misses:u=9.8G stall_frontend:u=51.0G stall_backend:u=188.6G l1d_cache_refill:u=2.6G l1d_cache:u=816.6G (identical)
+fastref: instructions:u=2043.3G cycles:u=647.3G branches:u=210.6G branch-misses:u=5.5G stall_frontend:u=34.0G stall_backend:u=146.2G l1d_cache_refill:u=2.9G l1d_cache:u=521.2G (identical)
+== diagnostics skipped (DIAGNOSTICS=false)</pre></section><section><h2 id="x86_64">x86_64: AMD EPYC 9V45 96-Core Processor</h2><dl class="facts"><dt>Architecture</dt><dd>x86_64</dd><dt>CPU model</dt><dd>AMD EPYC 9V45 96-Core Processor</dd><dt>Vendor</dt><dd>AuthenticAMD</dd><dt>CPUs</dt><dd>4</dd><dt>Memory</dt><dd>15 GB</dd><dt>Kernel</dt><dd>7.0.0-1020-azure</dd><dt>Runner</dt><dd>ubuntu-24.04, image ubuntu24 20261122.23.1</dd><dt>JDK</dt><dd>OpenJDK Runtime Environment Temurin-27.0.1.1+4 (build 27.0.1.1+4)</dd><dt>JVM vectors</dt><dd>MaxVectorSize=64 UseAVX=3</dd><dt>CPU family</dt><dd>26</dd><dt>JVM options</dt><dd>-XX:-UseCompressedOops -XX:-UseCountedLoopSafepoints -XX:CompileCommand=quiet -XX:CompileCommand=dontinline,swiss.sib.blastp4j.compo.OptimizeTargetFreq::* -XX:CompileCommand=dontinline,swiss.sib.blastp4j.align.GappedAligner$ExRows*::row -XX:MaxVectorSize=32 -XX:UseAVX=3 -XX:MaxVectorSize=64 --add-modules=jdk.incubator.vector</dd><dt>BLAST+</dt><dd>2.17.0</dd><dt>Code</dt><dd><code>062d8d4</code> (Ask whether AArch64 still wants the branch-free maximum)</dd><dt>Reference</dt><dd><code>d54ac0c</code></dd><dt>Proteome</dt><dd>UP000005640_9606</dd><dt>Queries</dt><dd>750, evenly spaced (blastp-fast: 1800); rounds: 14</dd></dl><h4>Full search, 4 threads</h4>
+<pre>jvm: 062d8d4, ref: d54ac0c
+systems: blast jvm almost blastfast fast ref fastref; query ../data/queries.fasta (blastp-fast: ../data/fast-queries.fasta); db ../data/blastdb/sprot; 4 threads; output in target/compare
+== timing, 14 rounds (wall s, user s, sys s, involuntary and voluntary context switches, steal s), 3 of them for blast, blastfast and almost
+round 1 blast: 98.74 389.21 0.60 56096 11545 steal=0.00s (reference)
+round 1 jvm: 71.62 255.16 0.69 34775 15333 steal=0.00s (identical)
+round 1 almost: 67.81 238.98 1.11 32250 12289 steal=0.00s (identical)
+round 1 blastfast: 65.85 258.83 1.33 35224 19344 steal=0.00s (reference)
+round 1 fast: 45.31 160.55 1.14 20419 19322 steal=0.00s (identical)
+round 1 ref: 73.26 261.55 0.72 35653 14494 steal=0.00s (identical)
+round 1 fastref: 44.00 155.98 1.19 20048 21152 steal=0.00s (identical)
+round 2 blast: 99.79 393.60 0.63 53875 10503 steal=0.00s (identical)
+round 2 jvm: 71.67 255.90 0.72 35560 14737 steal=0.00s (identical)
+round 2 almost: 67.61 239.50 0.77 33097 14135 steal=0.00s (identical)
+round 2 blastfast: 63.14 248.03 1.31 32950 19270 steal=0.00s (identical)
+round 2 fast: 43.89 155.11 1.31 20114 19494 steal=0.00s (identical)
+round 2 ref: 71.18 253.77 0.91 32900 12836 steal=0.00s (identical)
+round 2 fastref: 43.75 155.06 1.15 19358 19532 steal=0.00s (identical)
+round 3 blast: 98.48 389.42 0.57 49296 4874 steal=0.00s (identical)
+round 3 jvm: 70.35 250.87 0.64 32356 15080 steal=0.00s (identical)
+round 3 almost: 67.69 239.33 1.02 32955 12967 steal=0.00s (identical)
+round 3 blastfast: 62.62 246.19 1.27 33224 20410 steal=0.00s (identical)
+round 3 fast: 43.26 152.58 1.21 19438 19213 steal=0.00s (identical)
+round 3 ref: 70.71 252.19 0.76 33509 13976 steal=0.00s (identical)
+round 3 fastref: 43.24 153.75 1.08 19198 21194 steal=0.00s (identical)
+round 4 jvm: 71.60 255.36 0.66 33544 15390 steal=0.00s (identical)
+round 4 fast: 43.47 153.88 1.13 20711 21495 steal=0.00s (identical)
+round 4 ref: 70.37 250.89 0.63 33175 14888 steal=0.00s (identical)
+round 4 fastref: 43.76 155.11 1.13 19249 21482 steal=0.00s (identical)
+round 5 jvm: 70.37 250.99 0.77 33107 14475 steal=0.00s (identical)
+round 5 fast: 42.78 151.28 1.24 18533 19339 steal=0.00s (identical)
+round 5 ref: 71.95 256.78 0.62 34661 14969 steal=0.00s (identical)
+round 5 fastref: 43.81 154.12 1.55 19354 22635 steal=0.00s (identical)
+round 6 jvm: 70.26 250.92 0.64 32714 15033 steal=0.00s (identical)
+round 6 fast: 43.48 154.43 1.15 19743 20228 steal=0.00s (identical)
+round 6 ref: 70.58 251.94 0.66 33176 15500 steal=0.00s (identical)
+round 6 fastref: 43.30 152.89 1.17 19612 19062 steal=0.00s (identical)
+round 7 jvm: 70.11 250.44 0.67 33885 15838 steal=0.00s (identical)
+round 7 fast: 43.31 152.90 1.60 18870 18284 steal=0.00s (identical)
+round 7 ref: 70.27 250.63 0.65 32947 15318 steal=0.00s (identical)
+round 7 fastref: 43.96 155.70 1.15 19387 19097 steal=0.00s (identical)
+round 8 jvm: 70.45 250.99 0.83 32161 15094 steal=0.00s (identical)
+round 8 fast: 43.69 153.70 1.52 19084 20668 steal=0.00s (identical)
+round 8 ref: 70.49 251.37 0.64 32173 15093 steal=0.00s (identical)
+round 8 fastref: 43.55 154.08 1.09 19044 21656 steal=0.00s (identical)
+round 9 jvm: 71.20 253.40 0.65 33598 15135 steal=0.00s (identical)
+round 9 fast: 43.74 154.71 1.18 19906 18944 steal=0.00s (identical)
+round 9 ref: 71.38 254.42 0.73 34244 14447 steal=0.00s (identical)
+round 9 fastref: 43.34 153.06 1.16 19915 18954 steal=0.00s (identical)
+round 10 jvm: 70.94 251.78 1.23 45250 11581 steal=0.00s (identical)
+round 10 fast: 43.27 153.33 1.05 19095 21314 steal=0.00s (identical)
+round 10 ref: 70.74 252.19 0.67 31929 14889 steal=0.00s (identical)
+round 10 fastref: 43.59 153.93 1.37 19307 19807 steal=0.00s (identical)
+round 11 jvm: 71.93 256.54 0.70 32840 14735 steal=0.00s (identical)
+round 11 fast: 43.06 152.61 1.15 17824 19049 steal=0.00s (identical)
+round 11 ref: 70.56 251.79 0.65 31259 15321 steal=0.00s (identical)
+round 11 fastref: 44.15 155.27 1.47 19636 20786 steal=0.00s (identical)
+round 12 jvm: 75.21 267.83 0.80 33945 15147 steal=0.00s (identical)
+round 12 fast: 46.70 164.41 1.50 20212 18528 steal=0.00s (identical)
+round 12 ref: 76.28 272.09 0.73 35148 15179 steal=0.00s (identical)
+round 12 fastref: 46.31 163.69 1.28 18865 19494 steal=0.00s (identical)
+round 13 jvm: 76.58 271.80 1.20 35008 11587 steal=0.00s (identical)
+round 13 fast: 46.25 163.79 1.16 19898 21754 steal=0.00s (identical)
+round 13 ref: 73.40 261.61 0.76 33022 15682 steal=0.00s (identical)
+round 13 fastref: 46.52 163.30 1.76 21080 22216 steal=0.00s (identical)
+round 14 jvm: 73.04 260.12 0.72 34375 15323 steal=0.00s (identical)
+round 14 fast: 45.76 161.60 1.36 20489 20239 steal=0.00s (identical)
+round 14 ref: 73.34 261.07 0.70 33794 15491 steal=0.00s (identical)
+round 14 fastref: 44.17 156.24 1.16 21577 20308 steal=0.00s (identical)
+blast median wall: 98.74 s
+jvm median wall: 71.4 s
+almost median wall: 67.69 s
+blastfast median wall: 63.14 s
+fast median wall: 43.585 s
+ref median wall: 70.96 s
+fastref median wall: 43.785 s
+== perf stat
+skipped: no hardware counters (perf stat -e cycles:u)
+perf said: Error: No supported events found. The cycles:u event is not supported. 
+event sources: breakpoint kprobe msr software tracepoint uprobe 
+== diagnostics skipped (DIAGNOSTICS=false)</pre></section><section><h2 id="x86_64">x86_64: AMD EPYC 9V74 80-Core Processor</h2><dl class="facts"><dt>Architecture</dt><dd>x86_64</dd><dt>CPU model</dt><dd>AMD EPYC 9V74 80-Core Processor</dd><dt>Vendor</dt><dd>AuthenticAMD</dd><dt>CPUs</dt><dd>4</dd><dt>Memory</dt><dd>15 GB</dd><dt>Kernel</dt><dd>7.0.0-1020-azure</dd><dt>Runner</dt><dd>ubuntu-24.04, image ubuntu24 20261122.23.1</dd><dt>JDK</dt><dd>OpenJDK Runtime Environment Temurin-27.0.1.1+4 (build 27.0.1.1+4)</dd><dt>JVM vectors</dt><dd>MaxVectorSize=64 UseAVX=3</dd><dt>CPU family</dt><dd>25</dd><dt>JVM options</dt><dd>-XX:-UseCompressedOops -XX:-UseCountedLoopSafepoints -XX:CompileCommand=quiet -XX:CompileCommand=dontinline,swiss.sib.blastp4j.compo.OptimizeTargetFreq::* -XX:CompileCommand=dontinline,swiss.sib.blastp4j.align.GappedAligner$ExRows*::row -XX:MaxVectorSize=32 --add-modules=jdk.incubator.vector</dd><dt>BLAST+</dt><dd>2.17.0</dd><dt>Code</dt><dd><code>062d8d4</code> (Ask whether AArch64 still wants the branch-free maximum)</dd><dt>Reference</dt><dd><code>d54ac0c</code></dd><dt>Proteome</dt><dd>UP000005640_9606</dd><dt>Queries</dt><dd>750, evenly spaced (blastp-fast: 1800); rounds: 14</dd></dl><h4>Benchmarks: .  (one thread; score ± 99.9% error)</h4>
+<p>bin/jvm-options: <code>-XX:-UseCompressedOops -XX:-UseCountedLoopSafepoints -XX:CompileCommand=quiet -XX:CompileCommand=dontinline,swiss.sib.blastp4j.compo.OptimizeTargetFreq::* -XX:CompileCommand=dontinline,swiss.sib.blastp4j.align.GappedAligner$ExRows*::row -XX:MaxVectorSize=32 --add-modules=jdk.incubator.vector </code></p>
+<p>Variants: launcher <code></code>; oops-on <code>-XX:+UseCompressedOops</code>; oops-off <code>-XX:-UseCompressedOops</code>; </p>
+<div class="scroll"><table><thead><tr><th>benchmark</th><th>parameters</th><th>unit</th><th class=num>main 062d8d4 launcher</th><th class=num>reference d54ac0c launcher</th><th class=num>main 062d8d4 oops-on</th><th class=num>reference d54ac0c oops-on</th><th class=num>main 062d8d4 oops-off</th><th class=num>reference d54ac0c oops-off</th></tr></thead><tbody><tr><td>ResidueAccessBench.array</td><td></td><td>ms/op</td><td class=num>742.4 ± 8.58</td><td class=num>745.6 ± 7.74</td><td class=num>748.4 ± 16.9</td><td class=num>744.7 ± 1.57</td><td class=num>742.7 ± 2.37</td><td class=num>746.2 ± 9.66</td></tr><tr><td>ResidueAccessBench.chunks</td><td></td><td>ms/op</td><td class=num>815.7 ± 34.6</td><td class=num>813.4 ± 6.63</td><td class=num>837.4 ± 57.6</td><td class=num>842.5 ± 13.7</td><td class=num>817.9 ± 51.8</td><td class=num>808.1 ± 11.7</td></tr><tr><td>ResidueAccessBench.segment</td><td></td><td>ms/op</td><td class=num>840.5 ± 8.73</td><td class=num>834.1 ± 1.31</td><td class=num>834.3 ± 6.11</td><td class=num>841.1 ± 8.26</td><td class=num>835.9 ± 11.4</td><td class=num>833.5 ± 9.02</td></tr><tr><td>StatisticsBench.classicEvalue</td><td></td><td>ns/op</td><td class=num>5.37 ± 0.114</td><td class=num>5.3 ± 0.0292</td><td class=num>5.32 ± 0.0205</td><td class=num>5.33 ± 0.0138</td><td class=num>5.27 ± 0.0367</td><td class=num>5.29 ± 0.0116</td></tr><tr><td>StatisticsBench.spougeAndFormat</td><td></td><td>ns/op</td><td class=num>774.9 ± 5.8</td><td class=num>776.5 ± 9.22</td><td class=num>793.9 ± 16.7</td><td class=num>793.5 ± 6.65</td><td class=num>778.9 ± 27.8</td><td class=num>774.9 ± 2.59</td></tr><tr><td>StatisticsBench.spougeEvalue</td><td></td><td>ns/op</td><td class=num>220.7 ± 0.253</td><td class=num>220.8 ± 0.22</td><td class=num>220.8 ± 0.271</td><td class=num>220.8 ± 0.536</td><td class=num>220.7 ± 0.354</td><td class=num>221.4 ± 1.09</td></tr><tr><td>SegBench.segments</td><td></td><td>ms/op</td><td class=num>654.4 ± 1.45</td><td class=num>639.2 ± 14.2</td><td class=num>664.2 ± 3.89</td><td class=num>659.7 ± 16.0</td><td class=num>634.8 ± 2.3</td><td class=num>655.6 ± 6.82</td></tr><tr><td>DatabaseLoadBench.load</td><td>file=uniprot_sprot.fasta</td><td>ms/op</td><td class=num>44.3 ± 27.8</td><td class=num>44.0 ± 40.2</td><td class=num>44.8 ± 27.1</td><td class=num>44.3 ± 26.3</td><td class=num>44.2 ± 40.8</td><td class=num>45.7 ± 43.7</td></tr><tr><td>DatabaseLoadBench.load</td><td>file=uniprot_sprot.fasta.gz</td><td>ms/op</td><td class=num>97.6 ± 31.4</td><td class=num>99.3 ± 31.6</td><td class=num>96.9 ± 18.1</td><td class=num>96.9 ± 17.5</td><td class=num>97.5 ± 31.1</td><td class=num>96.9 ± 29.7</td></tr><tr><td>DatabaseLoadBench.load</td><td>file=blastdb/sprot</td><td>ms/op</td><td class=num>0.334 ± 0.0509</td><td class=num>0.386 ± 0.0762</td><td class=num>0.331 ± 0.0623</td><td class=num>0.639 ± 1.29</td><td class=num>0.552 ± 0.923</td><td class=num>0.328 ± 0.0708</td></tr><tr><td>BlastpSearchBench.search</td><td>mode=cbs0, query=HBA_HUMAN, source=fasta</td><td>ms/op</td><td class=num>51.8 ± 2.3</td><td class=num>54.1 ± 8.31</td><td class=num>54.5 ± 8.89</td><td class=num>55.5 ± 7.35</td><td class=num>52.5 ± 4.33</td><td class=num>57.0 ± 7.7</td></tr><tr><td>BlastpSearchBench.search</td><td>mode=cbs0, query=HBA_HUMAN, source=blastdb</td><td>ms/op</td><td class=num>54.1 ± 5.45</td><td class=num>54.6 ± 5.47</td><td class=num>53.0 ± 5.21</td><td class=num>54.1 ± 6.5</td><td class=num>55.7 ± 6.01</td><td class=num>52.7 ± 5.65</td></tr><tr><td>BlastpSearchBench.search</td><td>mode=cbs0, query=CDK1_HUMAN, source=fasta</td><td>ms/op</td><td class=num>187.0 ± 6.88</td><td class=num>183.4 ± 2.2</td><td class=num>194.6 ± 7.12</td><td class=num>192.5 ± 8.06</td><td class=num>185.0 ± 6.53</td><td class=num>189.9 ± 5.27</td></tr><tr><td>BlastpSearchBench.search</td><td>mode=cbs0, query=CDK1_HUMAN, source=blastdb</td><td>ms/op</td><td class=num>186.8 ± 10.7</td><td class=num>187.9 ± 4.78</td><td class=num>192.1 ± 3.76</td><td class=num>192.2 ± 7.52</td><td class=num>183.6 ± 4.15</td><td class=num>186.3 ± 4.67</td></tr><tr><td>BlastpSearchBench.search</td><td>mode=cbs0, query=BRCA1_HUMAN, source=fasta</td><td>ms/op</td><td class=num>822.9 ± 16.6</td><td class=num>817.0 ± 8.32</td><td class=num>806.9 ± 22.5</td><td class=num>806.5 ± 14.3</td><td class=num>830.8 ± 73.4</td><td class=num>825.1 ± 18.7</td></tr><tr><td>BlastpSearchBench.search</td><td>mode=cbs0, query=BRCA1_HUMAN, source=blastdb</td><td>ms/op</td><td class=num>814.1 ± 15.8</td><td class=num>814.5 ± 10.6</td><td class=num>808.3 ± 7.66</td><td class=num>801.4 ± 5.34</td><td class=num>811.0 ± 10.8</td><td class=num>814.4 ± 6.77</td></tr><tr><td>BlastpSearchBench.search</td><td>mode=cbs2, query=HBA_HUMAN, source=fasta</td><td>ms/op</td><td class=num>61.3 ± 6.51</td><td class=num>70.5 ± 15.6</td><td class=num>64.9 ± 15.3</td><td class=num>61.9 ± 13.2</td><td class=num>57.1 ± 2.4</td><td class=num>66.1 ± 16.5</td></tr><tr><td>BlastpSearchBench.search</td><td>mode=cbs2, query=HBA_HUMAN, source=blastdb</td><td>ms/op</td><td class=num>57.4 ± 1.3</td><td class=num>62.3 ± 8.51</td><td class=num>63.7 ± 14.5</td><td class=num>65.4 ± 15.0</td><td class=num>59.7 ± 6.04</td><td class=num>61.8 ± 12.5</td></tr><tr><td>BlastpSearchBench.search</td><td>mode=cbs2, query=CDK1_HUMAN, source=fasta</td><td>ms/op</td><td class=num>204.7 ± 8.54</td><td class=num>201.1 ± 7.48</td><td class=num>198.2 ± 5.12</td><td class=num>201.8 ± 12.8</td><td class=num>203.2 ± 10.8</td><td class=num>205.5 ± 7.6</td></tr><tr><td>BlastpSearchBench.search</td><td>mode=cbs2, query=CDK1_HUMAN, source=blastdb</td><td>ms/op</td><td class=num>207.0 ± 14.3</td><td class=num>200.8 ± 3.49</td><td class=num>199.2 ± 8.97</td><td class=num>201.4 ± 11.7</td><td class=num>204.7 ± 9.14</td><td class=num>206.2 ± 16.0</td></tr><tr><td>BlastpSearchBench.search</td><td>mode=cbs2, query=BRCA1_HUMAN, source=fasta</td><td>ms/op</td><td class=num>834.5 ± 10.3</td><td class=num>841.7 ± 7.25</td><td class=num>820.3 ± 7.92</td><td class=num>839.9 ± 80.5</td><td class=num>842.5 ± 17.7</td><td class=num>844.3 ± 11.0</td></tr><tr><td>BlastpSearchBench.search</td><td>mode=cbs2, query=BRCA1_HUMAN, source=blastdb</td><td>ms/op</td><td class=num>837.5 ± 11.4</td><td class=num>840.1 ± 8.85</td><td class=num>821.2 ± 18.9</td><td class=num>820.2 ± 16.1</td><td class=num>836.7 ± 13.4</td><td class=num>844.4 ± 22.9</td></tr><tr><td>CompoRedoBench.redo</td><td>query=CDK1_HUMAN</td><td>ms/op</td><td class=num>136.4 ± 44.2</td><td class=num>136.7 ± 41.5</td><td class=num>144.3 ± 57.9</td><td class=num>142.9 ± 50.5</td><td class=num>133.4 ± 34.7</td><td class=num>138.9 ± 61.6</td></tr><tr><td>CompoRedoBench.redo</td><td>query=BRCA1_HUMAN</td><td>ms/op</td><td class=num>182.6 ± 5.22</td><td class=num>181.0 ± 4.06</td><td class=num>184.2 ± 4.91</td><td class=num>187.9 ± 18.1</td><td class=num>183.1 ± 4.83</td><td class=num>183.0 ± 12.0</td></tr><tr><td>ExhaustiveSearchBench.search</td><td>query=HBA_HUMAN</td><td>s/op</td><td class=num>0.39 ± 0.00668</td><td class=num>0.387 ± 0.00464</td><td class=num>0.386 ± 0.0521</td><td class=num>0.379 ± 0.00368</td><td class=num>0.473 ± 0.00652</td><td class=num>0.393 ± 0.0397</td></tr><tr><td>ExhaustiveSearchBench.search</td><td>query=CDK1_HUMAN</td><td>s/op</td><td class=num>0.572 ± 0.0199</td><td class=num>0.569 ± 0.0328</td><td class=num>0.565 ± 0.0152</td><td class=num>0.562 ± 0.0282</td><td class=num>0.586 ± 0.127</td><td class=num>0.574 ± 0.0297</td></tr><tr><td>GappedScoreBench.gapped</td><td>query=CDK1_HUMAN</td><td>ms/op</td><td class=num>34.5 ± 21.1</td><td class=num>34.8 ± 13.3</td><td class=num>32.2 ± 1.63</td><td class=num>35.6 ± 16.2</td><td class=num>34.7 ± 16.0</td><td class=num>34.5 ± 13.6</td></tr><tr><td>GappedScoreBench.gapped</td><td>query=BRCA1_HUMAN</td><td>ms/op</td><td class=num>261.3 ± 6.45</td><td class=num>260.8 ± 3.69</td><td class=num>255.9 ± 14.0</td><td class=num>254.6 ± 3.84</td><td class=num>261.5 ± 7.98</td><td class=num>261.5 ± 9.45</td></tr><tr><td>RowKernelBench.extend</td><td>query=CDK1_HUMAN, restricted=false</td><td>ms/op</td><td class=num>28.4 ± 1.79</td><td class=num>28.0 ± 0.229</td><td class=num>28.5 ± 1.7</td><td class=num>28.3 ± 0.53</td><td class=num>28.5 ± 1.95</td><td class=num>29.0 ± 3.26</td></tr><tr><td>RowKernelBench.extend</td><td>query=BRCA1_HUMAN, restricted=false</td><td>ms/op</td><td class=num>154.3 ± 0.42</td><td class=num>154.1 ± 0.376</td><td class=num>157.1 ± 4.2</td><td class=num>156.0 ± 0.279</td><td class=num>155.4 ± 4.86</td><td class=num>153.9 ± 0.369</td></tr><tr><td>SeedSearchBench.seed</td><td>query=HBA_HUMAN</td><td>ms/op</td><td class=num>48.6 ± 3.3</td><td class=num>47.9 ± 0.914</td><td class=num>46.8 ± 3.46</td><td class=num>48.3 ± 6.49</td><td class=num>47.8 ± 1.96</td><td class=num>49.3 ± 5.73</td></tr><tr><td>SeedSearchBench.seed</td><td>query=CDK1_HUMAN</td><td>ms/op</td><td class=num>92.6 ± 1.38</td><td class=num>96.9 ± 1.44</td><td class=num>101.8 ± 13.9</td><td class=num>95.7 ± 3.9</td><td class=num>100.3 ± 12.7</td><td class=num>100.7 ± 16.5</td></tr><tr><td>SeedSearchBench.seed</td><td>query=BRCA1_HUMAN</td><td>ms/op</td><td class=num>482.9 ± 10.6</td><td class=num>482.8 ± 8</td><td class=num>469.4 ± 16.9</td><td class=num>469.5 ± 20.1</td><td class=num>488.1 ± 19.6</td><td class=num>486.0 ± 19.6</td></tr><tr><td>BatchScanBench.scan</td><td>batchSize=1000</td><td>ms/op</td><td class=num>391.5 ± 9.27</td><td class=num>393.6 ± 20.8</td><td class=num>395.6 ± 7.81</td><td class=num>398.5 ± 31.6</td><td class=num>394.3 ± 22.9</td><td class=num>394.3 ± 15.0</td></tr><tr><td>BatchScanBench.scan</td><td>batchSize=10000</td><td>ms/op</td><td class=num>1875.4 ± 38.5</td><td class=num>1884.0 ± 55.1</td><td class=num>1906.5 ± 27.6</td><td class=num>1917.8 ± 27.3</td><td class=num>1879.0 ± 62.3</td><td class=num>1876.6 ± 17.8</td></tr><tr><td>WordFinderBench.find</td><td>query=HBA_HUMAN</td><td>ms/op</td><td class=num>46.9 ± 8.54</td><td class=num>47.3 ± 5.63</td><td class=num>45.6 ± 4.41</td><td class=num>46.5 ± 7.76</td><td class=num>47.4 ± 5.28</td><td class=num>48.4 ± 6.56</td></tr><tr><td>WordFinderBench.find</td><td>query=CDK1_HUMAN</td><td>ms/op</td><td class=num>96.7 ± 8.6</td><td class=num>95.2 ± 6.83</td><td class=num>92.5 ± 4.92</td><td class=num>93.5 ± 6.04</td><td class=num>95.6 ± 6.16</td><td class=num>95.9 ± 7.24</td></tr></tbody></table></div>
+<h4>Full search, 4 threads</h4>
+<pre>jvm: 062d8d4, ref: d54ac0c
+systems: blast jvm almost blastfast fast ref fastref; query ../data/queries.fasta (blastp-fast: ../data/fast-queries.fasta); db ../data/blastdb/sprot; 4 threads; output in target/compare
+== timing, 14 rounds (wall s, user s, sys s, involuntary and voluntary context switches, steal s), 3 of them for blast, blastfast and almost
+round 1 blast: 126.52 498.93 0.77 71791 8204 steal=0.00s (reference)
+round 1 jvm: 102.72 369.23 0.74 49926 15493 steal=0.00s (identical)
+round 1 almost: 96.82 346.47 0.72 48494 15201 steal=0.00s (identical)
+round 1 blastfast: 82.94 326.33 1.66 46634 13250 steal=0.00s (reference)
+round 1 fast: 62.14 223.75 1.40 30052 20267 steal=0.00s (identical)
+round 1 ref: 102.27 368.41 0.79 50186 16370 steal=0.00s (identical)
+round 1 fastref: 62.47 225.52 1.43 29746 20470 steal=0.00s (identical)
+round 2 blast: 126.71 499.98 0.70 69868 1859 steal=0.00s (identical)
+round 2 jvm: 102.62 369.03 0.67 50657 15004 steal=0.00s (identical)
+round 2 almost: 96.59 345.76 0.83 49566 15632 steal=0.00s (identical)
+round 2 blastfast: 83.40 328.38 1.69 47092 7573 steal=0.00s (identical)
+round 2 fast: 62.78 226.60 0.96 31643 23054 steal=0.00s (identical)
+round 2 ref: 103.83 373.43 0.81 51779 15496 steal=0.00s (identical)
+round 2 fastref: 62.52 225.02 1.31 30113 20514 steal=0.00s (identical)
+round 3 blast: 127.15 500.46 0.82 69775 1922 steal=0.00s (identical)
+round 3 jvm: 100.95 363.54 0.75 51939 14932 steal=0.00s (identical)
+round 3 almost: 96.47 345.50 0.86 48928 15072 steal=0.00s (identical)
+round 3 blastfast: 82.97 326.68 1.61 46412 8039 steal=0.00s (identical)
+round 3 fast: 62.00 223.45 1.08 29915 20019 steal=0.00s (identical)
+round 3 ref: 102.91 369.94 0.79 51104 15389 steal=0.00s (identical)
+round 3 fastref: 61.43 221.08 1.63 29807 19638 steal=0.00s (identical)
+round 4 jvm: 103.14 371.01 0.71 50856 16052 steal=0.00s (identical)
+round 4 fast: 61.65 221.96 1.42 30152 20243 steal=0.00s (identical)
+round 4 ref: 101.39 364.63 0.84 50615 15312 steal=0.00s (identical)
+round 4 fastref: 62.41 224.77 1.30 29961 20211 steal=0.00s (identical)
+round 5 jvm: 101.69 365.36 0.79 50057 15658 steal=0.00s (identical)
+round 5 fast: 62.47 225.00 1.33 30203 20866 steal=0.00s (identical)
+round 5 ref: 103.57 372.32 0.82 60677 15466 steal=0.00s (identical)
+round 5 fastref: 62.05 223.79 1.37 29942 18481 steal=0.00s (identical)
+round 6 jvm: 102.06 367.96 0.68 50657 15653 steal=0.00s (identical)
+round 6 fast: 61.07 219.54 1.35 28324 19627 steal=0.00s (identical)
+round 6 ref: 101.75 365.78 0.73 49639 16768 steal=0.00s (identical)
+round 6 fastref: 62.01 223.77 1.32 30006 20788 steal=0.00s (identical)
+round 7 jvm: 101.70 366.19 0.76 51599 15671 steal=0.00s (identical)
+round 7 fast: 61.66 221.77 1.50 29960 19503 steal=0.00s (identical)
+round 7 ref: 101.72 366.20 0.71 52885 15799 steal=0.00s (identical)
+round 7 fastref: 61.62 222.47 1.36 29456 20023 steal=0.00s (identical)
+round 8 jvm: 105.36 378.71 0.76 53036 16766 steal=0.00s (identical)
+round 8 fast: 61.59 222.20 1.39 29936 18828 steal=0.00s (identical)
+round 8 ref: 103.08 370.45 0.76 50780 16072 steal=0.00s (identical)
+round 8 fastref: 61.91 223.07 1.40 29787 19507 steal=0.00s (identical)
+round 9 jvm: 102.66 369.17 0.76 50560 15641 steal=0.00s (identical)
+round 9 fast: 62.07 223.37 1.46 29222 18872 steal=0.00s (identical)
+round 9 ref: 102.86 370.08 0.77 50065 15077 steal=0.00s (identical)
+round 9 fastref: 62.27 223.77 1.45 30191 20281 steal=0.00s (identical)
+round 10 jvm: 101.69 365.93 0.80 50968 15981 steal=0.00s (identical)
+round 10 fast: 61.75 222.22 1.38 31036 20476 steal=0.00s (identical)
+round 10 ref: 103.17 370.92 0.80 50459 15370 steal=0.00s (identical)
+round 10 fastref: 61.85 222.89 1.13 28665 22445 steal=0.00s (identical)
+round 11 jvm: 102.54 369.14 0.74 50944 15323 steal=0.00s (identical)
+round 11 fast: 62.49 225.39 1.18 30892 20315 steal=0.00s (identical)
+round 11 ref: 102.04 367.35 0.76 51032 15497 steal=0.00s (identical)
+round 11 fastref: 62.78 226.49 1.48 31334 20407 steal=0.00s (identical)
+round 12 jvm: 103.52 372.70 0.73 51318 15536 steal=0.00s (identical)
+round 12 fast: 62.42 223.50 1.89 30995 21355 steal=0.00s (identical)
+round 12 ref: 101.40 364.72 0.81 47788 15587 steal=0.00s (identical)
+round 12 fastref: 62.46 225.35 1.27 30943 20669 steal=0.00s (identical)
+round 13 jvm: 102.89 369.98 0.74 51411 15804 steal=0.00s (identical)
+round 13 fast: 62.20 224.31 1.36 30148 19948 steal=0.00s (identical)
+round 13 ref: 101.46 364.83 0.83 51906 15514 steal=0.00s (identical)
+round 13 fastref: 62.88 227.08 1.11 30236 20922 steal=0.00s (identical)
+round 14 jvm: 101.61 366.31 0.77 49956 15619 steal=0.00s (identical)
+round 14 fast: 61.72 222.24 1.30 28996 20396 steal=0.00s (identical)
+round 14 ref: 102.09 366.91 0.79 51228 15285 steal=0.00s (identical)
+round 14 fastref: 62.93 226.45 1.45 31367 18737 steal=0.00s (identical)
+blast median wall: 126.71 s
+jvm median wall: 102.58 s
+almost median wall: 96.59 s
+blastfast median wall: 82.97 s
+fast median wall: 62.035 s
+ref median wall: 102.18 s
+fastref median wall: 62.34 s
+== perf stat
+skipped: no hardware counters (perf stat -e cycles:u)
+perf said: Error: No supported events found. The cycles:u event is not supported. 
+event sources: breakpoint kprobe msr software tracepoint uprobe 
+== async-profiler (jvm)
+flame graph: target/compare/jvm-profile.html (identical)
+self time, top 15 methods:
+ 34.28%  IntVector.intoArray_[i]
+ 14.66%  BatchWordFinder.find_[j]
+ 10.06%  WordFinder.extendLeft_[i]
+  3.21%  WordFinder.extendRight_[i]
+  3.17%  dlog_stub (stub gen)
+  2.96%  IntVector.lanewiseTemplate_[i]
+  2.59%  IntVector.blendTemplate_[i]
+  2.55%  OptimizeTargetFreq.factorLtriangPosDef_[j]
+  2.32%  WordFinder.extendTwoHit_[i]
+  2.32%  OptimizeTargetFreq.optimize_[j]
+  2.30%  IntVector256$IntMask256.toLong_[i]
+  1.80%  IntVector256$IntMask256.or_[i]
+  1.33%  SemiGappedLanes.start_[j]
+  1.02%  OptimizeTargetFreq.stepBound_[j]
+  0.74%  OptimizeTargetFreq.multiplyByA_[j]
+== machine code (jvm)
+cpu-clock:u samples (identical); the full listing per method in jvm-machcode.txt:
+1994637 samples, 88.55% in printed compiled methods (11.45% elsewhere: interpreter, stubs, native, unprinted code)
+the 15 printed compiled methods with the most:
+   24.31%  c2 swiss.sib.blastp4j.align.SemiGappedLanes::row
+   17.03%  c2 swiss.sib.blastp4j.align.TracebackLanes::row
+   14.94%  c2 swiss.sib.blastp4j.seed.BatchWordFinder/0x000000004205dc00::find
+   14.58%  c2 swiss.sib.blastp4j.seed.WordFinder::extendTwoHit
+    2.57%  c2 swiss.sib.blastp4j.align.SemiGappedLanes::step
+    2.31%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::factorLtriangPosDef
+    2.14%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::optimize
+    1.18%  c2 swiss.sib.blastp4j.align.SemiGappedLanes::start
+    0.98%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::stepBound
+    0.92%  c2 swiss.sib.blastp4j.align.TracebackLanes::step
+    0.71%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::multiplyByA
+    0.53%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::scaledSymmetricProductA
+    0.50%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::solveLtriangPosDef
+    0.46%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::euclideanNorm
+    0.46%  c2 swiss.sib.blastp4j.align.SemiGappedLanes::letters
+
+the 40 instructions with the most samples:
+    7.02%  0x7fafe7d568da  vpblendmd ymm7{k7},ymm7,ymm17                    swiss.sib.blastp4j.align.SemiGappedLanes::row
+    3.55%  0x7fafe7e328d2  mov rcx,QWORD PTR [rsp+0x38]                     swiss.sib.blastp4j.align.TracebackLanes::row
+    3.03%  0x7fafe7da31e2  mov r10d,r9d                                     swiss.sib.blastp4j.seed.BatchWordFinder/0x000000004205dc00::find
+    1.60%  0x7fafe7e32857  vpxor xmm5,xmm5,xmm5                             swiss.sib.blastp4j.align.TracebackLanes::row
+    1.52%  0x7fafe7d199f9  add ebx,r9d                                      swiss.sib.blastp4j.seed.WordFinder::extendTwoHit
+    1.24%  0x7fafe7da31f4  add r11d,0x27                                    swiss.sib.blastp4j.seed.BatchWordFinder/0x000000004205dc00::find
+    1.22%  0x7fafe7da31c4  mov DWORD PTR [rsp+0x4c],r11d                    swiss.sib.blastp4j.seed.BatchWordFinder/0x000000004205dc00::find
+    1.14%  0x7fafe7d56894  vpsubd ymm19,ymm6,ymm24                          swiss.sib.blastp4j.align.SemiGappedLanes::row
+    1.00%  0x7fafe7e32205  cmp r11d,ebp                                     swiss.sib.blastp4j.align.TracebackLanes::row
+    0.98%  0x7fafe7d19a3b  add r11d,ebx                                     swiss.sib.blastp4j.seed.WordFinder::extendTwoHit
+    0.82%  0x7fafe7e329c5  vmovq rcx,xmm1                                   swiss.sib.blastp4j.align.TracebackLanes::row
+    0.80%  0x7fafe7d56911  vpblendmd ymm6{k6},ymm19,ymm6                    swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.77%  0x7fafe7e3287f  vpsubd ymm23,ymm4,ymm15                          swiss.sib.blastp4j.align.TracebackLanes::row
+    0.77%  0x7fafe7d56663  vmovdqu YMMWORD PTR [r8+r11*4+0x4c],ymm10        swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.74%  0x7fafe7d565d7  vmovdqu YMMWORD PTR [r8+r11*4+0xc],ymm10         swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.73%  0x7fafe7d19cba  add r10d,r13d                                    swiss.sib.blastp4j.seed.WordFinder::extendTwoHit
+    0.72%  0x7fafe7da30ab  mov DWORD PTR [rsp+0x64],r11d                    swiss.sib.blastp4j.seed.BatchWordFinder/0x000000004205dc00::find
+    0.71%  0x7fafe7da3184  sar r12d,0x1f                                    swiss.sib.blastp4j.seed.BatchWordFinder/0x000000004205dc00::find
+    0.68%  0x7fafe7da3213  mov r12,QWORD PTR [rsp+0x20]                     swiss.sib.blastp4j.seed.BatchWordFinder/0x000000004205dc00::find
+    0.66%  0x7fafe7d56906  vpcmpltd k5,ymm7,ymm20                           swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.64%  0x7fafe7d19ab3  sub r10d,ecx                                     swiss.sib.blastp4j.seed.WordFinder::extendTwoHit
+    0.63%  0x7fafe7d5668d  vmovdqu YMMWORD PTR [r8+r11*4+0x6c],ymm9         swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.62%  0x7fafe7d568e7  vpmaxsd ymm7,ymm7,ymm28                          swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.60%  0x7fafe7d568f3  vpmaxsd ymm19,ymm10,ymm19                        swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.59%  0x7fafe7d5661f  vmovdqu YMMWORD PTR [r8+r11*4+0x2c],ymm10        swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.59%  0x7fafe7d199fc  cmp ebx,r12d                                     swiss.sib.blastp4j.seed.WordFinder::extendTwoHit
+    0.58%  0x7fafe7da3192  or r9d,r10d                                      swiss.sib.blastp4j.seed.BatchWordFinder/0x000000004205dc00::find
+    0.58%  0x7fafe7d56867  vpaddd ymm10,ymm10,YMMWORD PTR [r12+0xc]         swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.57%  0x7fafe7da3188  and r9d,r12d                                     swiss.sib.blastp4j.seed.BatchWordFinder/0x000000004205dc00::find
+    0.56%  0x7fafe7d19a3e  cmp r11d,r12d                                    swiss.sib.blastp4j.seed.WordFinder::extendTwoHit
+    0.56%  0x7fafe7d568f9  vpmaxsd ymm10,ymm10,ymm29                        swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.55%  0x7fafe7d568ed  vpsubd ymm10,ymm7,ymm23                          swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.55%  0x7fafe7e32905  korb k7,k7,k6                                    swiss.sib.blastp4j.align.TracebackLanes::row
+    0.55%  0x7fafe7d568e0  vpaddd ymm7,ymm7,YMMWORD PTR [r14+rcx*4+0xc]     swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.53%  0x7fafe7d5688e  jne 0x00007fafe7d56b0b                           swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.48%  0x7fafe7d56917  vpblendmd ymm19{k6},ymm27,ymm16                  swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.47%  0x7fafe7da31b9  mov r8,QWORD PTR [rsp+0x20]                      swiss.sib.blastp4j.seed.BatchWordFinder/0x000000004205dc00::find
+    0.46%  0x7fafe7d56951  vpblendmd ymm8{k6},ymm8,ymm27                    swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.45%  0x7fafe7d568cf  lea r10,[r8+0xc]                                 swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.45%  0x7fafe7d5690d  korb k6,k5,k6                                    swiss.sib.blastp4j.align.SemiGappedLanes::row
+
+== async-profiler (almost)
+flame graph: target/compare/almost-profile.html (identical)
+self time, top 15 methods:
+ 36.75%  IntVector.intoArray_[i]
+ 14.81%  BatchWordFinder.find_[j]
+ 10.40%  WordFinder.extendLeft_[i]
+  3.83%  WordFinder.extendRight_[i]
+  3.12%  IntVector.lanewiseTemplate_[i]
+  2.63%  IntVector256$IntMask256.toLong_[i]
+  2.61%  IntVector.blendTemplate_[i]
+  2.52%  WordFinder.extendTwoHit_[i]
+  2.04%  IntVector256$IntMask256.or_[i]
+  1.86%  DoubleVector.reduceLanesTemplate_[i]
+  1.33%  SemiGappedLanes.start_[j]
+  0.93%  __jsvml_log4_ha_l9
+  0.76%  SemiGappedLanes.step_[j]
+  0.75%  WordFinder.next_[j]
+  0.71%  DoubleVector.intoArray_[i]
+== machine code (almost)
+cpu-clock:u samples (identical); the full listing per method in almost-machcode.txt:
+1883696 samples, 88.14% in printed compiled methods (11.86% elsewhere: interpreter, stubs, native, unprinted code)
+the 15 printed compiled methods with the most:
+   25.51%  c2 swiss.sib.blastp4j.align.SemiGappedLanes::row
+   17.42%  c2 swiss.sib.blastp4j.align.TracebackLanes::row
+   15.58%  c2 swiss.sib.blastp4j.seed.BatchWordFinder/0x000000002d082000::find
+   15.35%  c2 swiss.sib.blastp4j.seed.WordFinder::extendTwoHit
+    2.64%  c2 swiss.sib.blastp4j.align.SemiGappedLanes::step
+    1.87%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreqFast::factorLtriangPosDef
+    1.24%  c2 swiss.sib.blastp4j.align.SemiGappedLanes::start
+    0.94%  c2 swiss.sib.blastp4j.align.TracebackLanes::step
+    0.82%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreqFast::optimize
+    0.65%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreqFast::multiplyByA
+    0.59%  c2 swiss.sib.blastp4j.align.TracebackLanes::finish
+    0.51%  c2 swiss.sib.blastp4j.align.SemiGappedLanes::letters
+    0.45%  c2 swiss.sib.blastp4j.compo.CompositionAdjustment::scoresStdAlphabet
+    0.33%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreqFast::scaledSymmetricProductA
+    0.30%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreqFast::solveLtriangPosDef
+
+the 40 instructions with the most samples:
+    7.43%  0x7f3c27d5ca5a  vpblendmd ymm7{k7},ymm7,ymm17                    swiss.sib.blastp4j.align.SemiGappedLanes::row
+    3.74%  0x7f3c27e73b3e  mov r10,QWORD PTR [rsp+0x128]                    swiss.sib.blastp4j.align.TracebackLanes::row
+    3.52%  0x7f3c27dc66f6  mov ecx,r9d                                      swiss.sib.blastp4j.seed.BatchWordFinder/0x000000002d082000::find
+    1.63%  0x7f3c27d2fa7b  add r10d,r9d                                     swiss.sib.blastp4j.seed.WordFinder::extendTwoHit
+    1.25%  0x7f3c27dc6707  add r10d,0x27                                    swiss.sib.blastp4j.seed.BatchWordFinder/0x000000002d082000::find
+    1.24%  0x7f3c27d5ca14  vpsubd ymm19,ymm6,ymm24                          swiss.sib.blastp4j.align.SemiGappedLanes::row
+    1.23%  0x7f3c27dc66d3  mov DWORD PTR [rsp+0x4c],r10d                    swiss.sib.blastp4j.seed.BatchWordFinder/0x000000002d082000::find
+    1.07%  0x7f3c27d2fabb  add r9d,r10d                                     swiss.sib.blastp4j.seed.WordFinder::extendTwoHit
+    1.00%  0x7f3c27e73ad3  vpsubd ymm26,ymm24,ymm7                          swiss.sib.blastp4j.align.TracebackLanes::row
+    0.98%  0x7f3c27e73c46  vmovq QWORD PTR [r14+r12*1+0xc],xmm0             swiss.sib.blastp4j.align.TracebackLanes::row
+    0.92%  0x7f3c27e72f54  lea r8d,[rdx*8+0x20]                             swiss.sib.blastp4j.align.TracebackLanes::row
+    0.85%  0x7f3c27d5ca91  vpblendmd ymm6{k6},ymm19,ymm6                    swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.81%  0x7f3c27d5c7e3  vmovdqu YMMWORD PTR [r8+r11*4+0x4c],ymm10        swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.80%  0x7f3c27dc67d9  mov DWORD PTR [rsp+0x50],r11d                    swiss.sib.blastp4j.seed.BatchWordFinder/0x000000002d082000::find
+    0.78%  0x7f3c27d5c757  vmovdqu YMMWORD PTR [r8+r11*4+0xc],ymm10         swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.71%  0x7f3c27d5ca86  vpcmpltd k5,ymm7,ymm20                           swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.69%  0x7f3c27dc6724  and r9d,ebx                                      swiss.sib.blastp4j.seed.BatchWordFinder/0x000000002d082000::find
+    0.68%  0x7f3c27dc683c  inc r10d                                         swiss.sib.blastp4j.seed.BatchWordFinder/0x000000002d082000::find
+    0.67%  0x7f3c27d5c80d  vmovdqu YMMWORD PTR [r8+r11*4+0x6c],ymm9         swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.67%  0x7f3c27e73b7a  korb k4,k6,k7                                    swiss.sib.blastp4j.align.TracebackLanes::row
+    0.66%  0x7f3c27d2fd38  add r13d,r10d                                    swiss.sib.blastp4j.seed.WordFinder::extendTwoHit
+    0.65%  0x7f3c27d5ca67  vpmaxsd ymm7,ymm7,ymm28                          swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.65%  0x7f3c27d2fb35  sub r10d,r12d                                    swiss.sib.blastp4j.seed.WordFinder::extendTwoHit
+    0.65%  0x7f3c27d5ca73  vpmaxsd ymm19,ymm10,ymm19                        swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.64%  0x7f3c27d5c79f  vmovdqu YMMWORD PTR [r8+r11*4+0x2c],ymm10        swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.61%  0x7f3c27d2fa7e  cmp r10d,edx                                     swiss.sib.blastp4j.seed.WordFinder::extendTwoHit
+    0.60%  0x7f3c27d5ca79  vpmaxsd ymm10,ymm10,ymm29                        swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.59%  0x7f3c27d5ca60  vpaddd ymm7,ymm7,YMMWORD PTR [r14+rcx*4+0xc]     swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.59%  0x7f3c27d5ca6d  vpsubd ymm10,ymm7,ymm23                          swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.58%  0x7f3c27d5c9e7  vpaddd ymm10,ymm10,YMMWORD PTR [r12+0xc]         swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.57%  0x7f3c27d2fabe  cmp r9d,edx                                      swiss.sib.blastp4j.seed.WordFinder::extendTwoHit
+    0.57%  0x7f3c27d5ca0e  jne 0x00007f3c27d5cc8b                           swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.52%  0x7f3c27dc672e  or r9d,r8d                                       swiss.sib.blastp4j.seed.BatchWordFinder/0x000000002d082000::find
+    0.50%  0x7f3c27dc6718  jge 0x00007f3c27dc6837                           swiss.sib.blastp4j.seed.BatchWordFinder/0x000000002d082000::find
+    0.50%  0x7f3c27d2fa57  shl r8d,0x5                                      swiss.sib.blastp4j.seed.WordFinder::extendTwoHit
+    0.50%  0x7f3c27d5ca97  vpblendmd ymm19{k6},ymm27,ymm16                  swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.49%  0x7f3c27d5ca4f  lea r10,[r8+0xc]                                 swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.49%  0x7f3c27d5ca8d  korb k6,k5,k6                                    swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.47%  0x7f3c27d5cad1  vpblendmd ymm8{k6},ymm8,ymm27                    swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.46%  0x7f3c27e73b8e  vpcmpnled k7,ymm13,ymm27                         swiss.sib.blastp4j.align.TracebackLanes::row
+
+== async-profiler (fast)
+flame graph: target/compare/fast-profile.html (identical)
+self time, top 15 methods:
+ 39.82%  IntVector.intoArray_[i]
+  6.53%  FastBatchWordFinder.find_[j]
+  4.78%  dlog_stub (stub gen)
+  4.44%  IntVector256$IntMask256.toLong_[i]
+  4.08%  OptimizeTargetFreq.factorLtriangPosDef_[j]
+  3.68%  OptimizeTargetFreq.optimize_[j]
+  3.31%  IntVector.lanewiseTemplate_[i]
+  2.97%  IntVector.blendTemplate_[i]
+  2.02%  IntVector256$IntMask256.or_[i]
+  1.73%  OptimizeTargetFreq.stepBound_[j]
+  1.16%  OptimizeTargetFreq.multiplyByA_[j]
+  0.98%  OptimizeTargetFreq.scaledSymmetricProductA_[j]
+  0.79%  OptimizeTargetFreq.solveLtriangPosDef_[j]
+  0.73%  OptimizeTargetFreq.multiplyByAtranspose_[j]
+  0.70%  OptimizeTargetFreq.euclideanNorm_[j]
+== machine code (fast)
+cpu-clock:u samples (identical); the full listing per method in fast-machcode.txt:
+1270080 samples, 77.99% in printed compiled methods (22.01% elsewhere: interpreter, stubs, native, unprinted code)
+the 15 printed compiled methods with the most:
+   27.57%  c2 swiss.sib.blastp4j.align.TracebackLanes::row
+   17.70%  c2 swiss.sib.blastp4j.align.SemiGappedLanes::row
+    6.33%  c2 swiss.sib.blastp4j.seed.FastBatchWordFinder::find
+    3.50%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::factorLtriangPosDef
+    3.30%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::optimize
+    2.25%  c2 swiss.sib.blastp4j.seed.FastBatchWordFinder::positionsWithHits
+    1.56%  c2 swiss.sib.blastp4j.align.TracebackLanes::step
+    1.48%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::stepBound
+    1.19%  c2 swiss.sib.blastp4j.align.SemiGappedLanes::step
+    1.10%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::multiplyByA
+    0.81%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::scaledSymmetricProductA
+    0.79%  c2 swiss.sib.blastp4j.seed.FastWordFinder::hit
+    0.76%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::solveLtriangPosDef
+    0.74%  c2 swiss.sib.blastp4j.align.SemiGappedLanes::start
+    0.71%  c2 swiss.sib.blastp4j.compo.OptimizeTargetFreq::euclideanNorm
+
+the 40 instructions with the most samples:
+    6.38%  0x7f2d73e3f952  mov rcx,QWORD PTR [rsp+0x38]                     swiss.sib.blastp4j.align.TracebackLanes::row
+    5.02%  0x7f2d73d51e5a  vpblendmd ymm7{k7},ymm7,ymm17                    swiss.sib.blastp4j.align.SemiGappedLanes::row
+    2.53%  0x7f2d73e18cb7  mov DWORD PTR [rsp+0x28],r8d                     swiss.sib.blastp4j.seed.FastBatchWordFinder::find
+    2.00%  0x7f2d73e3f285  cmp r11d,ebp                                     swiss.sib.blastp4j.align.TracebackLanes::row
+    1.62%  0x7f2d73e3fa45  vmovq rcx,xmm1                                   swiss.sib.blastp4j.align.TracebackLanes::row
+    1.57%  0x7f2d73e3f8ff  vpsubd ymm23,ymm4,ymm15                          swiss.sib.blastp4j.align.TracebackLanes::row
+    1.43%  0x7f2d73e18bdf  mov DWORD PTR [rsp+0x30],r11d                    swiss.sib.blastp4j.seed.FastBatchWordFinder::find
+    1.08%  0x7f2d73e3f985  korb k7,k7,k6                                    swiss.sib.blastp4j.align.TracebackLanes::row
+    0.89%  0x7f2d73d51e14  vpsubd ymm19,ymm6,ymm24                          swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.74%  0x7f2d73e3f999  vpcmpnled k6,ymm4,ymm0                           swiss.sib.blastp4j.align.TracebackLanes::row
+    0.71%  0x7f2d73e3f989  vpbroadcastd ymm25,DWORD PTR [rip+0xfffffffffffff709] # 0x00007f2d73e3f09c swiss.sib.blastp4j.align.TracebackLanes::row
+    0.60%  0x7f2d73e3f925  vmovdqu32 ymm26,YMMWORD PTR [rcx+rdx*4+0x2c]     swiss.sib.blastp4j.align.TracebackLanes::row
+    0.59%  0x7f2d73dfcbab  vmovsd QWORD PTR [rsi+r9*8+0x10],xmm10           swiss.sib.blastp4j.compo.OptimizeTargetFreq::factorLtriangPosDef
+    0.58%  0x7f2d73e3f96c  vpmaxsd ymm28,ymm29,ymm28                        swiss.sib.blastp4j.align.TracebackLanes::row
+    0.57%  0x7f2d73d51e91  vpblendmd ymm6{k6},ymm19,ymm6                    swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.55%  0x7f2d73d51be3  vmovdqu YMMWORD PTR [r8+r11*4+0x4c],ymm10        swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.55%  0x7f2d73d51b57  vmovdqu YMMWORD PTR [r8+r11*4+0xc],ymm10         swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.55%  0x7f2d73e18c09  mov r10d,DWORD PTR [rsp+0x2c]                    swiss.sib.blastp4j.seed.FastBatchWordFinder::find
+    0.54%  0x7f2d73e3fa50  inc r12d                                         swiss.sib.blastp4j.align.TracebackLanes::row
+    0.54%  0x7f2d73e3f95d  vpbroadcastd ymm5,DWORD PTR [rip+0xfffffffffffff736] # 0x00007f2d73e3f09c swiss.sib.blastp4j.align.TracebackLanes::row
+    0.53%  0x7f2d73e3f9d3  vpcmpnled k6,ymm28,ymm21                         swiss.sib.blastp4j.align.TracebackLanes::row
+    0.51%  0x7f2d73e3fa3f  vpmovdb xmm0,ymm27                               swiss.sib.blastp4j.align.TracebackLanes::row
+    0.49%  0x7f2d73e3f584  vmovdqu YMMWORD PTR [r9+r11*4+0xc],ymm5          swiss.sib.blastp4j.align.TracebackLanes::row
+    0.48%  0x7f2d73e3f8b8  vmovq rbx,xmm3                                   swiss.sib.blastp4j.align.TracebackLanes::row
+    0.47%  0x7f2d73e3f972  vpmaxsd ymm0,ymm29,ymm26                         swiss.sib.blastp4j.align.TracebackLanes::row
+    0.46%  0x7f2d73d51c0d  vmovdqu YMMWORD PTR [r8+r11*4+0x6c],ymm9         swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.46%  0x7f2d73d51e86  vpcmpltd k5,ymm7,ymm20                           swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.45%  0x7f2d73dfccb9  vsubsd xmm10,xmm10,xmm12                         swiss.sib.blastp4j.compo.OptimizeTargetFreq::factorLtriangPosDef
+    0.45%  0x7f2d73e3f97e  vpcmpltd k7,ymm28,ymm27                          swiss.sib.blastp4j.align.TracebackLanes::row
+    0.45%  0x7f2d73e3f8c8  vpaddd ymm0,ymm0,YMMWORD PTR [rsi+0xc]           swiss.sib.blastp4j.align.TracebackLanes::row
+    0.44%  0x7f2d73d51e67  vpmaxsd ymm7,ymm7,ymm28                          swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.44%  0x7f2d73d51e73  vpmaxsd ymm19,ymm10,ymm19                        swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.43%  0x7f2d73d51b9f  vmovdqu YMMWORD PTR [r8+r11*4+0x2c],ymm10        swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.42%  0x7f2d73d51de7  vpaddd ymm10,ymm10,YMMWORD PTR [r12+0xc]         swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.42%  0x7f2d73e3fa28  vpblendmd ymm7{k5},ymm7,ymm22                    swiss.sib.blastp4j.align.TracebackLanes::row
+    0.40%  0x7f2d73e3f5d3  vmovdqu YMMWORD PTR [r9+r11*4+0x2c],ymm5         swiss.sib.blastp4j.align.TracebackLanes::row
+    0.40%  0x7f2d73e3f622  vmovdqu YMMWORD PTR [r9+r11*4+0x4c],ymm5         swiss.sib.blastp4j.align.TracebackLanes::row
+    0.40%  0x7f2d73dfccc3  add r11d,0x4                                     swiss.sib.blastp4j.compo.OptimizeTargetFreq::factorLtriangPosDef
+    0.39%  0x7f2d73d51e79  vpmaxsd ymm10,ymm10,ymm29                        swiss.sib.blastp4j.align.SemiGappedLanes::row
+    0.39%  0x7f2d73d51e0e  jne 0x00007f2d73d5208b                           swiss.sib.blastp4j.align.SemiGappedLanes::row
+</pre></section><section><h2 id="x86_64">x86_64: INTEL(R) XEON(R) PLATINUM 8573C</h2><dl class="facts"><dt>Architecture</dt><dd>x86_64</dd><dt>CPU model</dt><dd>INTEL(R) XEON(R) PLATINUM 8573C</dd><dt>Vendor</dt><dd>GenuineIntel</dd><dt>CPUs</dt><dd>4</dd><dt>Memory</dt><dd>15 GB</dd><dt>Kernel</dt><dd>7.0.0-1020-azure</dd><dt>Runner</dt><dd>ubuntu-24.04, image ubuntu24 20261122.23.1</dd><dt>JDK</dt><dd>OpenJDK Runtime Environment Temurin-27.0.1.1+4 (build 27.0.1.1+4)</dd><dt>JVM vectors</dt><dd>MaxVectorSize=64 UseAVX=3</dd><dt>CPU family</dt><dd>6</dd><dt>JVM options</dt><dd>-XX:-UseCompressedOops -XX:-UseCountedLoopSafepoints -XX:CompileCommand=quiet -XX:CompileCommand=dontinline,swiss.sib.blastp4j.compo.OptimizeTargetFreq::* -XX:CompileCommand=dontinline,swiss.sib.blastp4j.align.GappedAligner$ExRows*::row -XX:MaxVectorSize=32 -XX:UseAVX=3 -XX:MaxVectorSize=64 --add-modules=jdk.incubator.vector</dd><dt>BLAST+</dt><dd>2.17.0</dd><dt>Code</dt><dd><code>062d8d4</code> (Ask whether AArch64 still wants the branch-free maximum)</dd><dt>Reference</dt><dd><code>d54ac0c</code></dd><dt>Proteome</dt><dd>UP000005640_9606</dd><dt>Queries</dt><dd>750, evenly spaced (blastp-fast: 1800); rounds: 14</dd></dl><h4>Full search, 4 threads</h4>
+<pre>jvm: 062d8d4, ref: d54ac0c
+systems: blast jvm almost blastfast fast ref fastref; query ../data/queries.fasta (blastp-fast: ../data/fast-queries.fasta); db ../data/blastdb/sprot; 4 threads; output in target/compare
+== timing, 14 rounds (wall s, user s, sys s, involuntary and voluntary context switches, steal s), 3 of them for blast, blastfast and almost
+round 1 blast: 143.06 563.77 0.64 78847 3974 steal=0.00s (reference)
+round 1 jvm: 87.51 314.67 1.13 43643 13262 steal=0.00s (identical)
+round 1 almost: 80.63 288.61 1.09 38103 13840 steal=0.00s (identical)
+round 1 blastfast: 93.79 370.40 1.53 48416 22013 steal=0.00s (reference)
+round 1 fast: 57.39 206.67 1.22 27774 21731 steal=0.00s (identical)
+round 1 ref: 89.77 322.43 1.17 44258 13519 steal=0.00s (identical)
+round 1 fastref: 57.88 207.52 1.40 27741 19585 steal=0.00s (identical)
+round 2 blast: 143.42 567.35 0.70 73460 11712 steal=0.00s (identical)
+round 2 jvm: 88.58 319.23 0.80 43237 15554 steal=0.00s (identical)
+round 2 almost: 82.49 294.81 1.22 41175 12955 steal=0.00s (identical)
+round 2 blastfast: 93.38 369.28 1.50 49300 26037 steal=0.00s (identical)
+round 2 fast: 56.43 203.47 1.35 27393 21911 steal=0.00s (identical)
+round 2 ref: 87.75 316.77 0.85 43294 15278 steal=0.00s (identical)
+round 2 fastref: 57.34 205.62 1.72 27326 21720 steal=0.00s (identical)
+round 3 blast: 142.61 563.79 0.71 74680 2693 steal=0.00s (identical)
+round 3 jvm: 88.47 319.05 0.81 43877 16156 steal=0.00s (identical)
+round 3 almost: 82.82 296.50 0.99 41910 14206 steal=0.00s (identical)
+round 3 blastfast: 93.99 371.09 1.55 50398 24005 steal=0.00s (identical)
+round 3 fast: 57.09 205.79 1.49 28736 19450 steal=0.00s (identical)
+round 3 ref: 87.94 317.09 0.80 41851 16201 steal=0.00s (identical)
+round 3 fastref: 56.61 203.15 1.35 26393 22440 steal=0.00s (identical)
+round 4 jvm: 87.52 315.50 1.12 44198 13614 steal=0.00s (identical)
+round 4 fast: 56.89 204.04 1.40 28218 18871 steal=0.00s (identical)
+round 4 ref: 88.28 318.28 0.80 43205 15507 steal=0.00s (identical)
+round 4 fastref: 56.89 204.52 1.55 27670 19389 steal=0.00s (identical)
+round 5 jvm: 87.89 316.88 0.82 43203 15294 steal=0.00s (identical)
+round 5 fast: 57.55 206.14 1.39 27361 19938 steal=0.00s (identical)
+round 5 ref: 87.62 315.79 0.79 41980 15749 steal=0.00s (identical)
+round 5 fastref: 56.99 203.79 1.88 27397 21752 steal=0.00s (identical)
+round 6 jvm: 88.26 318.14 0.84 42088 17181 steal=0.00s (identical)
+round 6 fast: 56.90 204.19 1.31 27390 23069 steal=0.00s (identical)
+round 6 ref: 87.49 315.40 0.84 42923 15948 steal=0.00s (identical)
+round 6 fastref: 57.10 204.34 1.35 26756 22649 steal=0.00s (identical)
+round 7 jvm: 89.73 323.26 0.85 56097 17701 steal=0.00s (identical)
+round 7 fast: 57.05 205.16 1.46 26718 19607 steal=0.00s (identical)
+round 7 ref: 87.77 315.48 1.22 46717 13121 steal=0.00s (identical)
+round 7 fastref: 56.44 202.76 1.28 26794 22896 steal=0.00s (identical)
+round 8 jvm: 89.79 323.00 0.79 41605 15696 steal=0.00s (identical)
+round 8 fast: 55.81 199.57 1.84 26696 20098 steal=0.00s (identical)
+round 8 ref: 89.13 318.74 1.17 42103 13175 steal=0.00s (identical)
+round 8 fastref: 55.87 201.27 1.32 27301 19640 steal=0.00s (identical)
+round 9 jvm: 87.54 315.41 0.78 40438 15587 steal=0.00s (identical)
+round 9 fast: 56.30 202.54 1.19 25836 21357 steal=0.00s (identical)
+round 9 ref: 87.32 314.79 0.85 41501 15378 steal=0.00s (identical)
+round 9 fastref: 55.68 199.46 1.57 26407 20791 steal=0.00s (identical)
+round 10 jvm: 87.87 316.47 0.82 41860 15248 steal=0.00s (identical)
+round 10 fast: 55.51 199.54 1.36 26718 20188 steal=0.00s (identical)
+round 10 ref: 88.29 317.23 1.34 43188 12697 steal=0.00s (identical)
+round 10 fastref: 55.28 198.60 1.38 26974 19112 steal=0.00s (identical)
+round 11 jvm: 86.73 312.70 0.81 41417 14581 steal=0.00s (identical)
+round 11 fast: 56.00 201.36 1.29 27325 23039 steal=0.00s (identical)
+round 11 ref: 86.70 312.98 0.75 43529 15265 steal=0.00s (identical)
+round 11 fastref: 55.58 199.24 1.13 26063 23155 steal=0.00s (identical)
+round 12 jvm: 86.26 310.81 0.84 40776 14257 steal=0.00s (identical)
+round 12 fast: 55.83 201.28 1.26 28118 23288 steal=0.00s (identical)
+round 12 ref: 87.47 315.54 0.87 42147 14475 steal=0.00s (identical)
+round 12 fastref: 55.94 201.01 1.33 27225 21360 steal=0.00s (identical)
+round 13 jvm: 87.66 315.80 0.83 42400 15043 steal=0.00s (identical)
+round 13 fast: 56.51 203.03 1.52 26615 23289 steal=0.00s (identical)
+round 13 ref: 87.93 317.06 0.81 40719 15536 steal=0.00s (identical)
+round 13 fastref: 55.26 199.04 1.45 24731 19214 steal=0.00s (identical)
+round 14 jvm: 87.69 316.36 0.77 41916 15747 steal=0.00s (identical)
+round 14 fast: 56.68 201.67 1.79 35087 20409 steal=0.00s (identical)
+round 14 ref: 87.60 315.81 0.81 41806 15313 steal=0.00s (identical)
+round 14 fastref: 56.19 201.40 1.50 28063 22106 steal=0.00s (identical)
+blast median wall: 143.06 s
+jvm median wall: 87.78 s
+almost median wall: 82.49 s
+blastfast median wall: 93.79 s
+fast median wall: 56.595 s
+ref median wall: 87.76 s
+fastref median wall: 56.315 s
+== perf stat
+skipped: no hardware counters (perf stat -e cycles:u)
+perf said: Error: No supported events found. The cycles:u event is not supported. 
+event sources: breakpoint kprobe msr power software tracepoint uprobe 
+== diagnostics skipped (DIAGNOSTICS=false)</pre></section>
+</body>
+</html>
