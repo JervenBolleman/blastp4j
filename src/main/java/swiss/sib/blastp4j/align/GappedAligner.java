@@ -27,6 +27,12 @@ public final class GappedAligner {
 	static final int RESTRICT_SIZE = 10;
 	/** Traceback flags: the gap in A (or B) continues from the cell before. */
 	static final int EXTEND_GAP_A = 0x10, EXTEND_GAP_B = 0x40;
+	/**
+	 * The packed traceback code, four bits: the move in the low two, then the two extend-gap flags. The twelve values
+	 * a cell can take fit a nibble, so two cells of a row share a byte and {@link #trace} is half the size it was.
+	 * The walk spreads a nibble back to the bits above, which leaves its switch alone.
+	 */
+	private static final int PDEL = 0, PSUB = 1, PINS = 2, PEXT_A = 4, PEXT_B = 8;
 	/** Window for the best start point of a gapped extension ({@code HSP_MAX_WINDOW}). */
 	static final int HSP_MAX_WINDOW = 11;
 
@@ -351,9 +357,11 @@ public final class GappedAligner {
 		return bestScore;
 	}
 
+	/** Room for {@code n} cells, two to a byte. */
 	private void ensureTrace(int n) {
-		if (trace.length < n) {
-			trace = Arrays.copyOf(trace, Math.max(n, trace.length * 2));
+		final int bytes = (n + 1) >> 1;
+		if (trace.length < bytes) {
+			trace = Arrays.copyOf(trace, Math.max(bytes, trace.length * 2));
 		}
 	}
 
@@ -391,8 +399,10 @@ public final class GappedAligner {
 			best[i] = score;
 			bestGap[i] = score - goe;
 			score -= gapExtend;
-			tb[i] = EditScript.DEL;
 		}
+		// Cells 0 to i are DEL, and PDEL is zero, so their bytes are cleared: the array is reused between
+		// alignments, so they would otherwise carry the last one's codes.
+		Arrays.fill(tb, 0, (i >> 1) + 1, (byte) 0);
 		// The rest in a copy of ExRows with this aligner's gap costs as constants (ExRows.of).
 		return exRows.rows(this, a, aBase, m, bs, n, reverse, xDrop, i, ops);
 	}
@@ -756,6 +766,9 @@ public final class GappedAligner {
 			// From mat itself, not a parameter: so C2 knows the masked index is in bounds and drops the check.
 			final int mask = mat.length - 1;
 			int score = MININT, gapRow = MININT, last = first;
+			// The cells of a row pair within it, so the even one waits here for the odd one to store both.
+			final int first0 = first;
+			int pend = 0;
 			// The column of the row's new best cell, if any: g.aOffset and g.bOffset are set after the loop, so that g
 			// and ai are not live in it.
 			int bestBi = -1;
@@ -763,9 +776,9 @@ public final class GappedAligner {
 				int gapCol = bestGap[bi];
 				int next = best[bi] + mat[(row + bs[bi]) & mask];
 				// The best of the three moves, and which one (ties keep the earlier one), without branches on the scores.
-				int script = gapCol > score ? EditScript.INS : EditScript.SUB;
+				int script = gapCol > score ? PINS : PSUB;
 				final int afterCol = Math.max(score, gapCol);
-				script = gapRow > afterCol ? EditScript.DEL : script;
+				script = gapRow > afterCol ? PDEL : script;
 				score = Math.max(afterCol, gapRow);
 				if (bestScore - score > xDrop) {
 					if (first == bi) {
@@ -786,14 +799,26 @@ public final class GappedAligner {
 					// open - gap - 1 < 0. Over a full search of the 24 human queries the B decision went 53.0% to 47.0%
 					// over 288 M cells, which no predictor can learn; A went 25.8% to 74.2%.
 					final int open = score - goe;
-					script += ((open - gapCol - 1) >> 31) & EXTEND_GAP_B;
-					script += ((open - gapRow - 1) >> 31) & EXTEND_GAP_A;
+					script += ((open - gapCol - 1) >> 31) & PEXT_B;
+					script += ((open - gapRow - 1) >> 31) & PEXT_A;
 					bestGap[bi] = Math.max(open, gapCol);
 					gapRow = Math.max(open, gapRow);
 					best[bi] = score;
 				}
 				score = next;
-				tb[base + bi] = (byte) script;
+				// Two cells to a byte. rows() starts every row on an even cell, so the even one waits in a register
+				// for the odd one, which stores both; the test alternates, so the predictor always has it.
+				final int c = base + bi;
+				if ((c & 1) == 0) {
+					pend = script;
+				} else {
+					tb[c >> 1] = (byte) (pend | (script << 4));
+				}
+			}
+			if (bSize > first0 && ((base + bSize - 1) & 1) == 0) {
+				// An odd cell count leaves the last even cell unstored; its byte's high nibble is PDEL, for a cell
+				// the row never had and the walk never reads.
+				tb[(base + bSize - 1) >> 1] = (byte) pend;
 			}
 			if (bestBi >= 0) {
 				g.aOffset = ai;
@@ -825,9 +850,12 @@ public final class GappedAligner {
 			int traceUntil = 0;
 			for (int ai = 1; ai <= m; ai++) {
 				// Room for this row: from 'first' to at most numExtraCells beyond the previous row's end.
-				g.ensureTrace(used + 2 + (bSize - first) + numExtraCells + 1);
+				g.ensureTrace(used + 3 + (bSize - first) + numExtraCells + 1);
 				tb = g.trace;
-				final int base = used + 1 - first; // tb[base + bi] is cell (ai, bi)
+				// base + first even: a row's cells then pair within the row, so the pairing in row() needs no
+				// read-modify-write and the row gap's fill below cannot clear a cell of the row before it.
+				final int pad = (used + 1) & 1;
+				final int base = used + 1 - first + pad; // tb[(base + bi) >> 1] holds cell (ai, bi)
 				rowStart[ai] = base;
 				final int origFirst = first;
 				final int row = letterA(a, aBase, m, ai, reverse) << 5;
@@ -846,15 +874,16 @@ public final class GappedAligner {
 						best[bSize] = gapRow;
 						bestGap[bSize] = gapRow - goe;
 						gapRow -= ext;
-						if (base + bSize >= tb.length) {
+						if ((base + bSize) >> 1 >= tb.length) {
 							g.ensureTrace(base + bSize + numExtraCells + 2);
 							tb = g.trace;
 						}
-						tb[base + bSize] = EditScript.DEL;
+						final int c = base + bSize;
+						tb[c >> 1] &= (byte) ((c & 1) == 0 ? 0xF0 : 0x0F);
 						bSize++;
 					}
 				}
-				used += Math.max(bi, bSize) - origFirst + 1;
+				used += Math.max(bi, bSize) - origFirst + 1 + pad;
 				if (bSize <= n) {
 					best[bSize] = MININT;
 					bestGap[bSize] = MININT;
@@ -882,7 +911,9 @@ public final class GappedAligner {
 			int ai = g.aOffset, bi = g.bOffset;
 			int script = EditScript.SUB;
 			while (ai > 0 || bi > 0) {
-				int next = tb[rowStart[ai] + bi];
+				final int c = rowStart[ai] + bi;
+				final int v = (tb[c >> 1] >> ((c & 1) << 2)) & 0x0F;
+				final int next = ((v & 3) * 3) | ((v & 4) << 2) | ((v & 8) << 3);
 				switch (script) {
 				case EditScript.DEL:
 					script = next & 0x07;
