@@ -1,0 +1,187 @@
+{
+ "run_id": "47050388510",
+ "run_url": "https://github.com/JervenBolleman/blastp4j/actions/runs/47050388510",
+ "date": "2026-12-03 06:33 UTC",
+ "event": "workflow_dispatch",
+ "code": [
+  "`8609694` (RowBodyBench: SemiGappedLanes' cell body at int width against short [skip ci])"
+ ],
+ "rows": [
+  {
+   "architecture": "aarch64",
+   "cpu": "Neoverse-N2",
+   "cpus": "4",
+   "wide512": false,
+   "blast_wall": 1.3,
+   "jvm_wall": 2.2,
+   "ref_wall": null,
+   "blastfast_wall": null,
+   "fast_wall": null,
+   "fast": null,
+   "wall": 1.6923076923076923,
+   "cycles": 2.096,
+   "instructions": 2.0189274447949526,
+   "identical": true,
+   "profile": "aarch64/jvm-profile.html",
+   "proteome": "UP000005640_9606",
+   "jvm_commit": "8609694",
+   "ref_commit": "",
+   "rounds": {
+    "blast": [
+     1.3
+    ],
+    "jvm": [
+     2.2
+    ]
+   },
+   "counters": {
+    "blast": {
+     "instructions": [
+      31.7
+     ],
+     "cycles": [
+      12.5
+     ],
+     "branches": [
+      5.5
+     ],
+     "branch-misses": [
+      0.3
+     ],
+     "stall_frontend": [
+      1.5
+     ],
+     "stall_backend": [
+      1.8
+     ],
+     "l1d_cache_refill": [
+      0.0
+     ],
+     "l1d_cache": [
+      9.0
+     ]
+    },
+    "jvm": {
+     "instructions": [
+      64.0
+     ],
+     "cycles": [
+      26.2
+     ],
+     "branches": [
+      9.1
+     ],
+     "branch-misses": [
+      0.3
+     ],
+     "stall_frontend": [
+      4.1
+     ],
+     "stall_backend": [
+      5.1
+     ],
+     "l1d_cache_refill": [
+      0.2
+     ],
+     "l1d_cache": [
+      21.4
+     ]
+    }
+   }
+  },
+  {
+   "architecture": "x86_64",
+   "cpu": "Intel(R) Xeon(R) 6975P-C",
+   "cpus": "4",
+   "wide512": true,
+   "blast_wall": 1.55,
+   "jvm_wall": 3.45,
+   "ref_wall": null,
+   "blastfast_wall": null,
+   "fast_wall": null,
+   "fast": null,
+   "wall": 2.2258064516129035,
+   "cycles": 2.3253588516746415,
+   "instructions": 1.974860335195531,
+   "identical": true,
+   "profile": "x86_64/jvm-profile.html",
+   "proteome": "UP000005640_9606",
+   "jvm_commit": "8609694",
+   "ref_commit": "",
+   "rounds": {
+    "blast": [
+     1.55
+    ],
+    "jvm": [
+     3.45
+    ]
+   },
+   "counters": {
+    "blast": {
+     "instructions": [
+      35.8
+     ],
+     "cycles": [
+      20.9
+     ],
+     "branches": [
+      5.5
+     ],
+     "branch-misses": [
+      0.3
+     ],
+     "idq_uops_not_delivered.cycles_0_uops_deliv.core": [
+      1.1
+     ],
+     "cycle_activity.stalls_total": [
+      6.8
+     ],
+     "l1d.replacement": [
+      0.1
+     ],
+     "l2_rqsts.miss": [
+      0.0
+     ],
+     "mem_inst_retired.all_loads": [
+      8.1
+     ],
+     "mem_inst_retired.all_stores": [
+      2.3
+     ]
+    },
+    "jvm": {
+     "instructions": [
+      70.7
+     ],
+     "cycles": [
+      48.6
+     ],
+     "branches": [
+      11.5
+     ],
+     "branch-misses": [
+      0.2
+     ],
+     "idq_uops_not_delivered.cycles_0_uops_deliv.core": [
+      3.6
+     ],
+     "cycle_activity.stalls_total": [
+      19.3
+     ],
+     "l1d.replacement": [
+      1.3
+     ],
+     "l2_rqsts.miss": [
+      0.4
+     ],
+     "mem_inst_retired.all_loads": [
+      21.1
+     ],
+     "mem_inst_retired.all_stores": [
+      7.3
+     ]
+    }
+   }
+  }
+ ]
+}
