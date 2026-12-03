@@ -22,6 +22,7 @@ import org.openjdk.jmh.annotations.Warmup;
 import org.openjdk.jmh.infra.Blackhole;
 
 import swiss.sib.blastp4j.align.GappedAligner;
+import swiss.sib.blastp4j.align.SemiGappedLanes;
 import swiss.sib.blastp4j.db.BlastDbReader;
 import swiss.sib.blastp4j.db.FastaReader;
 import swiss.sib.blastp4j.db.SequenceDatabase;
@@ -73,6 +74,9 @@ public class RowKernelBench {
 	private byte[] sequence;
 	private List<Extension> corpus;
 	private GappedAligner aligner;
+	private SemiGappedLanes lanes;
+	/** Accumulates the lane results of one invocation; the callback has nowhere else to put them. */
+	private long laneSum;
 	private int xDrop;
 	/** The sum of the scores of the last invocation, printed at the end as the correctness check. */
 	private long scores;
@@ -104,6 +108,7 @@ public class RowKernelBench {
 				pool.shutdown();
 			}
 			aligner = new GappedAligner(11, 1);
+			lanes = new SemiGappedLanes(11, 1, sequence.length);
 			corpus = new ArrayList<>(seeds.size());
 			long residues = 0, cells = 0;
 			for (SeedSearch.Seeds s : seeds) {
@@ -122,6 +127,8 @@ public class RowKernelBench {
 			}
 			System.out.printf("%ncorpus: %d extensions, %d subject residues, query %d residues, %.1f G cells if full%n",
 					corpus.size(), residues, sequence.length, cells / 1e9);
+			System.out.printf("lanes: L=%d AVAILABLE=%b; rowLanes=%s%n",
+					SemiGappedLanes.L, SemiGappedLanes.AVAILABLE, System.getProperty("blastp4j.rowLanes", "false"));
 		}
 	}
 
@@ -149,5 +156,37 @@ public class RowKernelBench {
 		bh.consume(sum);
 		scores = sum;
 		return sum;
+	}
+
+	/**
+	 * The same corpus through {@link SemiGappedLanes}: a lane is a whole extension, sixteen unrelated ones at a time,
+	 * which is the x86-64 production path. {@link BlastpSearch.LaneStage} submits
+	 * {@link GappedAligner#extendScoreOnly}'s two halves and steps while enough is queued; this does the same, with
+	 * the job bookkeeping left out because only the score sum is wanted. The sum must equal {@link #extend}'s.
+	 * <p>
+	 * It runs whatever the machine's lanes are, even where {@link SemiGappedLanes#AVAILABLE} is false (fewer than
+	 * eight ints in a vector, as on a 128-bit AArch64 core), so that the width can be measured rather than assumed.
+	 */
+	@Benchmark
+	public long lanes(Blackhole bh) {
+		laneSum = 0;
+		final SemiGappedLanes.Done done = (id, score, aOffset, bOffset) -> laneSum += score;
+		for (int i = 0, n = corpus.size(); i < n; i++) {
+			final Extension e = corpus.get(i);
+			final int qLength = e.qOff() + 1, sLength = e.sOff() + 1;
+			lanes.submit(sequence, 0, qLength, e.residues(), 1, sLength, true, xDrop, 2 * i);
+			if (qLength < sequence.length && sLength < e.length()) {
+				lanes.submit(sequence, e.qOff(), sequence.length - qLength, e.residues(), 1 + e.sOff(),
+						e.length() - sLength, false, xDrop, 2 * i + 1);
+			}
+			while (lanes.queued() >= 2 * SemiGappedLanes.L) {
+				lanes.step(done);
+			}
+		}
+		while (lanes.step(done)) {
+		}
+		bh.consume(laneSum);
+		scores = laneSum;
+		return laneSum;
 	}
 }
