@@ -178,10 +178,19 @@ analysis should bound the combined difference of all FAST changes, from the floa
     From run 46989127364's profile, `compo.OptimizeTargetFreq` is 25.0% of fastblastp on a Xeon 6975P-C against 16.0%
     of blastp, and 19.8% against 13.8% on a Neoverse-N2. So the substitution that buys almostblastp 7.0% on that Xeon
     has more to work on here.
-  * Measured locally (i7-6700HQ, AVX2, 270 queries against Swiss-Prot, three interleaved pairs in both orders):
-    **5.8% fewer instructions** (732.78 G against 778.00 G) and 2.0% fewer cycles, the cycle figure being the weaker
-    one on a laptop that throttles. Output identical in all six runs, and `AlmostFastBlastpTest` still holds it to
-    `blastp -task blastp-fast`'s reference output, as `AlmostBlastpTest` does for the other inexact variant.
+  * **Measured on the runners** (run 47063368229: 1,800 `blastp-fast` queries against Swiss-Prot, three rounds in each
+    of three jobs per architecture, interleaved with the systems it is compared against; the three x86 jobs drew two
+    different parts). Against `fastblastp`: **9.7% less wall time** on a Xeon 6975P-C (N=6, 99% CI [-11.2, -8.1]),
+    **4.6%** on a Neoverse-N2 (N=9, [-5.5, -3.7]) and **3.3%** on a Xeon Platinum 8370C (N=3, [-5.9, -0.6]). Where
+    the part exposes the counters that is 15.5% fewer instructions on the 6975P-C and 6.3% fewer on the N2. In the
+    same run `almostblastp` saved 7.1%, 3.7% and 3.5% over `blastp4j` on those three parts -- so the inexact
+    arithmetic does buy more in `blastp-fast` than in the default task, which is what the profile said it would.
+    Against BLAST+ `blastp -task blastp-fast` itself that leaves `almostfastblastp` at half its wall time on the
+    6975P-C (-49.7%), and at -31.4% on the Platinum 8370C and -9.9% on the N2.
+  * **Output identical** to `blastp -task blastp-fast`'s in all 27 of those full searches -- 18 timed rounds and 9
+    diagnostic ones, each over the same 1,800 queries -- and in the local pairs before them. `AlmostFastBlastpTest`
+    holds it to the same reference output, as `AlmostBlastpTest` does for the other inexact variant. Identical so far
+    is not a guarantee, which is what the name says.
 * The word finder uses the Vector API, still the incubator module `jdk.incubator.vector`: `bin/jvm.options` adds it,
   and the JVM then prints a warning about incubator modules on stderr. Other ways of running blastp4j need
   `--add-modules jdk.incubator.vector` too.
