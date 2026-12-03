@@ -23,6 +23,8 @@ import org.openjdk.jmh.infra.Blackhole;
 
 import swiss.sib.blastp4j.align.GappedAligner;
 import swiss.sib.blastp4j.align.SemiGappedLanes;
+import swiss.sib.blastp4j.align.ShortLanes;
+import swiss.sib.blastp4j.align.ShortLanesFallback;
 import swiss.sib.blastp4j.db.BlastDbReader;
 import swiss.sib.blastp4j.db.FastaReader;
 import swiss.sib.blastp4j.db.SequenceDatabase;
@@ -75,6 +77,7 @@ public class RowKernelBench {
 	private List<Extension> corpus;
 	private GappedAligner aligner;
 	private SemiGappedLanes lanes;
+	private ShortLanes shortLanes;
 	/** Accumulates the lane results of one invocation; the callback has nowhere else to put them. */
 	private long laneSum;
 	private int xDrop;
@@ -109,6 +112,7 @@ public class RowKernelBench {
 			}
 			aligner = new GappedAligner(11, 1);
 			lanes = new SemiGappedLanes(11, 1, sequence.length);
+			shortLanes = new ShortLanes(11, 1, sequence.length);
 			corpus = new ArrayList<>(seeds.size());
 			long residues = 0, cells = 0;
 			for (SeedSearch.Seeds s : seeds) {
@@ -127,8 +131,9 @@ public class RowKernelBench {
 			}
 			System.out.printf("%ncorpus: %d extensions, %d subject residues, query %d residues, %.1f G cells if full%n",
 					corpus.size(), residues, sequence.length, cells / 1e9);
-			System.out.printf("lanes: L=%d AVAILABLE=%b; rowLanes=%s%n",
-					SemiGappedLanes.L, SemiGappedLanes.AVAILABLE, System.getProperty("blastp4j.rowLanes", "false"));
+			System.out.printf("lanes: L=%d AVAILABLE=%b; shortLanes: L=%d; rowLanes=%s%n",
+					SemiGappedLanes.L, SemiGappedLanes.AVAILABLE, ShortLanes.L,
+					System.getProperty("blastp4j.rowLanes", "false"));
 		}
 	}
 
@@ -188,5 +193,44 @@ public class RowKernelBench {
 		bh.consume(laneSum);
 		scores = laneSum;
 		return laneSum;
+	}
+
+	/**
+	 * The same corpus through {@link ShortLanes}: 16-bit cells, so twice the lanes, with the substitution scores
+	 * still gathered at int width and packed. The extensions whose scores could pass a short go to
+	 * {@link GappedAligner#semiGapped}, as the production path would -- 0.0076% of them on the real workload. The
+	 * sum must equal {@link #extend}'s and {@link #lanes}'.
+	 */
+	@Benchmark
+	public long shortLanes(Blackhole bh) {
+		laneSum = 0;
+		final ShortLanes.Done done = (id, score, aOffset, bOffset) -> laneSum += score;
+		for (int i = 0, n = corpus.size(); i < n; i++) {
+			final Extension e = corpus.get(i);
+			final int qLength = e.qOff() + 1, sLength = e.sOff() + 1;
+			submit(done, sequence, 0, qLength, e.residues(), 1, sLength, true, 2 * i);
+			if (qLength < sequence.length && sLength < e.length()) {
+				submit(done, sequence, e.qOff(), sequence.length - qLength, e.residues(), 1 + e.sOff(),
+						e.length() - sLength, false, 2 * i + 1);
+			}
+			while (shortLanes.queued() >= 2 * ShortLanes.L) {
+				shortLanes.step(done);
+			}
+		}
+		while (shortLanes.step(done)) {
+		}
+		bh.consume(laneSum);
+		scores = laneSum;
+		return laneSum;
+	}
+
+	/** One extension to the 16-bit lanes, or to the scalar aligner where its scores would not fit. */
+	private void submit(ShortLanes.Done done, byte[] a, int aBase, int m, byte[] b, int bBase, int n,
+			boolean reverse, int id) {
+		if (ShortLanes.fits(m, n, xDrop)) {
+			shortLanes.submit(a, aBase, m, b, bBase, n, reverse, xDrop, id);
+		} else {
+			ShortLanesFallback.semiGapped(aligner, a, aBase, m, b, bBase, n, reverse, xDrop, id, done);
+		}
 	}
 }
