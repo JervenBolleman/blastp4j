@@ -168,6 +168,20 @@ analysis should bound the combined difference of all FAST changes, from the floa
   the human queries against Swiss-Prot (8,706 lines), 2,500 bean queries, a single query, and the CLI sample
   (`FastBlastpTest`). The architecture comparison workflows time both in the full search (their `fastblastp` input,
   default true) and compare their outputs with each other; see [fastblastp's speed](#fastblastps-speed).
+
+* `bin/almostfastblastp` (`cli.AlmostFastBlastp`) is to `fastblastp` what `almostblastp` is to `blastp4j`: a copy with
+  `util.Arithmetic.FAST` instead of exact arithmetic, so its results may differ slightly from
+  `blastp -task blastp-fast`'s. That completes the pair of pairs -- exact and inexact, for the default task and for
+  `blastp-fast`.
+  * **Why it is worth its own command.** The composition stage is a *larger* share of blastp-fast's work than of
+    blastp's, because the compressed seeding takes work out of every other stage and leaves that one where it was.
+    From run 46989127364's profile, `compo.OptimizeTargetFreq` is 25.0% of fastblastp on a Xeon 6975P-C against 16.0%
+    of blastp, and 19.8% against 13.8% on a Neoverse-N2. So the substitution that buys almostblastp 7.0% on that Xeon
+    has more to work on here.
+  * Measured locally (i7-6700HQ, AVX2, 270 queries against Swiss-Prot, three interleaved pairs in both orders):
+    **5.8% fewer instructions** (732.78 G against 778.00 G) and 2.0% fewer cycles, the cycle figure being the weaker
+    one on a laptop that throttles. Output identical in all six runs, and `AlmostFastBlastpTest` still holds it to
+    `blastp -task blastp-fast`'s reference output, as `AlmostBlastpTest` does for the other inexact variant.
 * The word finder uses the Vector API, still the incubator module `jdk.incubator.vector`: `bin/jvm.options` adds it,
   and the JVM then prints a warning about incubator modules on stderr. Other ways of running blastp4j need
   `--add-modules jdk.incubator.vector` too.
