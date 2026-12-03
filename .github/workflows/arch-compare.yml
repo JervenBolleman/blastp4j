@@ -14,7 +14,8 @@
 # all the timing rounds, and they are for understanding a result rather than for reaching one. The perf stat pass of
 # step 3 runs in every repeat (COUNTERS), because its counts are numbers to compare and one job's are a single
 # sample; it costs a tenth of a job where there are counters and nothing where there are none. BASELINE_ROUNDS likewise times BLAST+
-# and almostblastp for fewer rounds than the code under test, because BLAST+ repeats to about a third of a percent
+# and almostblastp and almostfastblastp for fewer rounds than the code under test, because BLAST+ repeats to about
+# a third of a percent
 # and rounds past the first few tell nothing new about it.
 #
 # Per architecture:
@@ -26,7 +27,7 @@
 #    (the ALMOSTBLASTP input, default true), and BLAST+ blastp -task blastp-fast and fastblastp when the code has it
 #    (the FASTBLASTP input, default true), with an async-profiler flame graph and
 #    the machine code with the samples of each instruction (<system>-machcode.txt, printed with hsdis) of each JVM
-#    program (jvm, almost, fast), and where perf has the core's events (the ARM runner), those by method
+#    program (jvm, almost, fast, almostfast), and where perf has the core's events (the ARM runner), those by method
 #    (<system>-events.txt, bin/events.py).
 # The code measured is the CODE input (a branch, tag or commit; default the ref the workflow runs from). With a
 # REFERENCE (for a push to main, main before the push), that blastp4j is built too and run in the same rounds of 2
@@ -102,6 +103,9 @@ on:
       fastblastp:
         description: "Also time BLAST+ blastp -task blastp-fast and fastblastp (the code's cli.FastBlastp, its results) in the full search: true or false"
         default: "true"
+      almostfastblastp:
+        description: "Also time almostfastblastp (the code's cli.AlmostFastBlastp, blastp-fast's seeding with inexact arithmetic) in the full search: true or false"
+        default: "true"
       fast_queries:
         description: "Number of proteome sequences used as queries by blastp-fast and fastblastp (more than for blastp, so that the JIT's warm-up does not dominate)"
         default: "1800"
@@ -121,6 +125,7 @@ env:
   BENCH_ARGS: ${{ inputs.bench_args }}
   ALMOSTBLASTP: ${{ inputs.almostblastp || 'true' }}
   FASTBLASTP: ${{ inputs.fastblastp || 'true' }}
+  ALMOSTFASTBLASTP: ${{ inputs.almostfastblastp || 'true' }}
   FAST_QUERIES: ${{ inputs.fast_queries || '1800' }}
   # The reference: the input, or for a push the commit main pointed to before it.
   REFERENCE: ${{ inputs.reference || (github.event_name == 'push' && github.event.before) || '' }}
@@ -447,6 +452,11 @@ jobs:
             # blastp -task blastp-fast and fastblastp, compared with each other, where the code has fastblastp.
             if [ "$FASTBLASTP" = true ] && accepts fast && accepts blastfast && unzip -l target/blastp4j-*[0-9T].jar 2>/dev/null | grep -q 'cli/FastBlastp.class'; then
               systems+=(blastfast fast)
+            fi
+            # almostfastblastp, which needs blastp-fast's queries, so only alongside fastblastp.
+            if [ "$ALMOSTFASTBLASTP" = true ] && [[ " ${systems[*]} " == *" fast "* ]] && accepts almostfast \
+                && unzip -l target/blastp4j-*[0-9T].jar 2>/dev/null | grep -q 'cli/AlmostFastBlastp.class'; then
+              systems+=(almostfast)
             fi
             if [ -d ../reference ]; then
               systems+=(ref)

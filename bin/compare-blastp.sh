@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Compares BLAST+ blastp, blastp4j on the JVM and a native blastp4j on one search.
-# Usage: bin/compare-blastp.sh [all|blast|jvm|ref|almost|native|blastfast|fast|fastref]...   (default: all, which is
-# blast, jvm and native)
+# Usage: bin/compare-blastp.sh [all|blast|jvm|ref|almost|native|blastfast|fast|fastref|almostfast]...   (default:
+# all, which is blast, jvm and native)
 # almost is almostblastp (cli.AlmostBlastp) from the same jar as jvm, whose results may differ slightly from blastp's.
 # blastfast is BLAST+ blastp -task blastp-fast, and fast fastblastp (cli.FastBlastp) from the same jar, which gives
-# blastp-fast's results; fastref is fastblastp from REF_JAR. These three search FAST_QUERY (default QUERY): blastp-fast
-# is so much faster that it needs more queries for a search long enough to leave the JIT's warm-up behind.
+# blastp-fast's results; fastref is fastblastp from REF_JAR; almostfast is almostfastblastp (cli.AlmostFastBlastp)
+# from the same jar as jvm, which is to fast what almost is to jvm. These four search FAST_QUERY (default QUERY):
+# blastp-fast is so much faster that it needs more queries for a search long enough to leave the JIT's warm-up
+# behind.
 #
 # 1. ROUNDS timing rounds (default 5), the chosen systems interleaved in each round (/usr/bin/time: wall, user, sys,
 #    involuntary and voluntary context switches, and the seconds the hypervisor took from the whole machine while the
@@ -55,9 +57,9 @@ SYSTEMS=()
 for a in "${@:-all}"; do
 	case "$a" in
 	all) SYSTEMS=(blast jvm native) ;;
-	blast | jvm | ref | almost | native | blastfast | fast | fastref) SYSTEMS+=("$a") ;;
+	blast | jvm | ref | almost | native | blastfast | fast | fastref | almostfast) SYSTEMS+=("$a") ;;
 	*)
-		echo "usage: $0 [all|blast|jvm|ref|almost|native|blastfast|fast|fastref]..." >&2
+		echo "usage: $0 [all|blast|jvm|ref|almost|native|blastfast|fast|fastref|almostfast]..." >&2
 		exit 1
 		;;
 	esac
@@ -66,7 +68,7 @@ done
 JAR="$(ls "$HERE"/target/blastp4j-*.jar 2>/dev/null | grep -v -e sources -e javadoc | head -1)"
 for s in "${SYSTEMS[@]}"; do
 	case $s in
-	jvm | almost | fast) [ -n "$JAR" ] || { echo "compare-blastp: no jar in $HERE/target; run 'mvn package' first" >&2; exit 1; } ;;
+	jvm | almost | fast | almostfast) [ -n "$JAR" ] || { echo "compare-blastp: no jar in $HERE/target; run 'mvn package' first" >&2; exit 1; } ;;
 	ref | fastref) [ -f "${REF_JAR:-}" ] || { echo "compare-blastp: set REF_JAR to the jar to compare with" >&2; exit 1; } ;;
 	native) [ -x "${NATIVE:-}" ] || { echo "compare-blastp: set NATIVE to the native blastp4j executable" >&2; exit 1; } ;;
 	esac
@@ -81,6 +83,7 @@ command_of() {
 	almost) echo "$JAVA $("$HERE/bin/jvm-options") ${2:-} -cp $JAR swiss.sib.blastp4j.cli.AlmostBlastp" ;;
 	blastfast) echo "$BLASTP -task blastp-fast" ;;
 	fast) echo "$JAVA $("$HERE/bin/jvm-options") ${2:-} -cp $JAR swiss.sib.blastp4j.cli.FastBlastp" ;;
+	almostfast) echo "$JAVA $("$HERE/bin/jvm-options") ${2:-} -cp $JAR swiss.sib.blastp4j.cli.AlmostFastBlastp" ;;
 	fastref) echo "$JAVA $("${REF_HOME:-$HERE}/bin/jvm-options") ${2:-} -cp $REF_JAR swiss.sib.blastp4j.cli.FastBlastp" ;;
 	ref) echo "$JAVA $("${REF_HOME:-$HERE}/bin/jvm-options") ${2:-} -jar $REF_JAR" ;;
 	native) echo "$NATIVE" ;;
@@ -93,7 +96,7 @@ REFERENCE_fast=""
 # Runs one search, its output in $OUT/$2.tsv, and compares it with its task's reference.
 search() {
 	local system=$1 name=$2 task=blastp reference query=$QUERY
-	case $1 in blastfast | fast | fastref) task=fast query=$FAST_QUERY ;; esac
+	case $1 in blastfast | fast | fastref | almostfast) task=fast query=$FAST_QUERY ;; esac
 	shift 2
 	"$@" $(command_of "$system" "${JVM_EXTRA:-}") -query "$query" -db "$DB" -outfmt '6 std btop' -num_threads "$THREADS" \
 		-out "$OUT/$name.tsv" >"$OUT/$name.log" 2>&1
@@ -125,12 +128,12 @@ steal_since() {
 }
 
 echo "systems: ${SYSTEMS[*]}; query $QUERY (blastp-fast: $FAST_QUERY); db $DB; $THREADS threads; output in $OUT"
-echo "== timing, $ROUNDS rounds (wall s, user s, sys s, involuntary and voluntary context switches, steal s)$([ "$BASELINE_ROUNDS" != "$ROUNDS" ] && echo ", $BASELINE_ROUNDS of them for blast, blastfast and almost")"
+echo "== timing, $ROUNDS rounds (wall s, user s, sys s, involuntary and voluntary context switches, steal s)$([ "$BASELINE_ROUNDS" != "$ROUNDS" ] && echo ", $BASELINE_ROUNDS of them for blast, blastfast, almost and almostfast")"
 for r in $(seq 1 "$ROUNDS"); do
 	for s in "${SYSTEMS[@]}"; do
 		# The baselines drop out after BASELINE_ROUNDS; the code under test goes on to ROUNDS.
 		if [ "$r" -gt "$BASELINE_ROUNDS" ]; then
-			case $s in blast | blastfast | almost) continue ;; esac
+			case $s in blast | blastfast | almost | almostfast) continue ;; esac
 		fi
 		# %c and %w are the involuntary and voluntary context switches: free in the format string, and together
 		# with the steal seconds they say how much of a round's spread was the machine rather than the code.
@@ -216,10 +219,11 @@ if [ "$DIAGNOSTICS" != true ]; then
 	exit 0
 fi
 
-# The JVM programs of this jar (blastp4j, almostblastp, fastblastp) chosen, each profiled the same way.
+# The JVM programs of this jar (blastp4j, almostblastp, fastblastp, almostfastblastp) chosen, each profiled the
+# same way.
 PROFILED=()
 for s in "${SYSTEMS[@]}"; do
-	case $s in jvm | almost | fast) PROFILED+=("$s") ;; esac
+	case $s in jvm | almost | fast | almostfast) PROFILED+=("$s") ;; esac
 done
 for s in "${PROFILED[@]}"; do
 	echo "== async-profiler ($s)"

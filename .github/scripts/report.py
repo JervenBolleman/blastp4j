@@ -8,7 +8,7 @@ Usage: report.py run OUT_DIR JOB_DIR...
   machine.txt      key: value lines (architecture, CPU model, cores, memory, runner image, JDK, BLAST+, commits)
   report.md        the job's Markdown sections, as written to the step summary
   full-search.txt  the output of bin/compare-blastp.sh
-  <system>-profile.html the async-profiler flame graphs of jvm, almost and fast (optional)
+  <system>-profile.html the async-profiler flame graphs of jvm, almost, fast and almostfast (optional)
 It writes OUT_DIR/index.html, with a summary table of the full searches on top, OUT_DIR/summary.json with that table's
 numbers (plus, per job, the measured commits and the wall time of each round per system), and each flame graph as
 OUT_DIR/<architecture>/<system>-profile.html. The Markdown is the small subset the workflow writes (headings, paragraphs, fenced code, pipe tables, inline code), so no Markdown library is needed.
@@ -313,7 +313,7 @@ def run(out, jobs):
                 wall[system] = round(statistics.median(got), 2)
         commits.add(m.get("Code", ""))
         profiles = {}
-        for system in ("jvm", "almost", "fast"):
+        for system in ("jvm", "almost", "fast", "almostfast"):
             name = f"{system}-profile.html"
             src = next((os.path.join(j, name) for j, _ in group if os.path.exists(os.path.join(j, name))), None)
             if src:
@@ -489,7 +489,8 @@ def per_commit(site, runs, order=None):
                        # "zen5" is what summaries written before 2026-11-27 call it.
                        "wide512": bool(r.get("wide512", r.get("zen5", wide512(r.get("cpu", ""))))),
                        "workload": workload(s.get("date", ""), r.get("proteome", ""))}
-                job.update({k: rounds[k] for k in ("blast", "jvm", "ref", "almost", "blastfast", "fast", "fastref") if k in rounds})
+                job.update({k: rounds[k] for k in ("blast", "jvm", "ref", "almost", "blastfast", "fast", "fastref",
+                                                   "almostfast") if k in rounds})
                 g["jobs"].append(job)
     # A commit's place on the axis. One measured off main -- a dispatch of a branch -- has none, so it goes where its
     # first run puts it, just after the last commit whose own first run came before that: close to the work it was cut
@@ -517,7 +518,8 @@ PLOT_SCRIPT = """
 (function () {
   const data = JSON.parse(document.getElementById("perf-data").textContent);
   const NAMES = {blast: "BLAST+", ref: "reference", jvm: "blastp4j", almost: "almostblastp",
-    blastfast: "BLAST+ blastp-fast", fast: "fastblastp", fastref: "reference fastblastp"};
+    blastfast: "BLAST+ blastp-fast", fast: "fastblastp", fastref: "reference fastblastp",
+    almostfast: "almostfastblastp"};
   // Numerator, denominator, title.
   const METRICS = [
     ["jvm", "blast", "blastp4j / BLAST+, wall time per round"],
@@ -525,6 +527,8 @@ PLOT_SCRIPT = """
     ["almost", "blast", "almostblastp / BLAST+, wall time per round"],
     ["fast", "blastfast", "fastblastp / BLAST+ blastp-fast, wall time per round"],
     ["fast", "fastref", "fastblastp / reference commit's, wall time per round"],
+    ["almostfast", "blastfast", "almostfastblastp / BLAST+ blastp-fast, wall time per round"],
+    ["almostfast", "fast", "almostfastblastp / fastblastp, wall time per round"],
   ];
   // x86-64 with 512-bit vectors is its own series: bin/jvm.options builds different code for it, so its points are
   // not measurements of the same program as the other x86-64 runners' and a line through both would join two things.
@@ -645,10 +649,11 @@ HISTORY_SCRIPT = """
   const box = document.getElementById("hide-reverted");
   let data = ALL, N = ALL.length;
   const NAMES = {blast: "BLAST+", jvm: "blastp4j", almost: "almostblastp",
-    blastfast: "BLAST+ blastp-fast", fast: "fastblastp"};
+    blastfast: "BLAST+ blastp-fast", fast: "fastblastp", almostfast: "almostfastblastp"};
   // Each program over the BLAST+ task whose output it must match, and the dash that tells the three apart within one
   // architecture's color.
-  const SERIES = [["jvm", "blast", "solid"], ["almost", "blast", "dash"], ["fast", "blastfast", "dot"]];
+  const SERIES = [["jvm", "blast", "solid"], ["almost", "blast", "dash"], ["fast", "blastfast", "dot"],
+    ["almostfast", "blastfast", "dashdot"]];
   // x86-64 with 512-bit vectors is its own series: bin/jvm.options builds different code for it, so its points are
   // not measurements of the same program as the other x86-64 runners' and a line through both would join two things.
   const ARCH = {aarch64: "--arm", x86_64: "--x86", "x86_64 \u00b7 AVX-512": "--x86w"};
