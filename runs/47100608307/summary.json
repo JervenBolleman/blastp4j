@@ -1,0 +1,122 @@
+{
+ "run_id": "47100608307",
+ "run_url": "https://github.com/JervenBolleman/blastp4j/actions/runs/47100608307",
+ "date": "2026-12-03 11:58 UTC",
+ "event": "workflow_dispatch",
+ "code": [
+  "`fd1c6fa` (almostfastblastp measured on the runners, not on my laptop [skip ci])"
+ ],
+ "rows": [
+  {
+   "architecture": "aarch64",
+   "cpu": "Neoverse-N2",
+   "cpus": "4",
+   "wide512": false,
+   "blast_wall": 2.21,
+   "jvm_wall": 3.19,
+   "ref_wall": null,
+   "blastfast_wall": null,
+   "fast_wall": null,
+   "fast": null,
+   "wall": 1.4434389140271493,
+   "cycles": 1.6863636363636365,
+   "instructions": 1.8205128205128205,
+   "identical": true,
+   "profile": "aarch64/jvm-profile.html",
+   "proteome": "UP000005640_9606",
+   "jvm_commit": "fd1c6fa",
+   "ref_commit": "",
+   "rounds": {
+    "blast": [
+     2.21
+    ],
+    "jvm": [
+     3.19
+    ]
+   },
+   "counters": {
+    "blast": {
+     "instructions": [
+      54.6
+     ],
+     "cycles": [
+      22.0
+     ],
+     "branches": [
+      10.0
+     ],
+     "branch-misses": [
+      0.6
+     ],
+     "stall_frontend": [
+      2.9
+     ],
+     "stall_backend": [
+      3.2
+     ],
+     "l1d_cache_refill": [
+      0.1
+     ],
+     "l1d_cache": [
+      14.5
+     ]
+    },
+    "jvm": {
+     "instructions": [
+      99.4
+     ],
+     "cycles": [
+      37.1
+     ],
+     "branches": [
+      13.3
+     ],
+     "branch-misses": [
+      0.4
+     ],
+     "stall_frontend": [
+      4.8
+     ],
+     "stall_backend": [
+      6.9
+     ],
+     "l1d_cache_refill": [
+      0.3
+     ],
+     "l1d_cache": [
+      30.1
+     ]
+    }
+   }
+  },
+  {
+   "architecture": "x86_64",
+   "cpu": "AMD EPYC 7763 64-Core Processor",
+   "cpus": "4",
+   "wide512": false,
+   "blast_wall": 3.68,
+   "jvm_wall": 6.89,
+   "ref_wall": null,
+   "blastfast_wall": null,
+   "fast_wall": null,
+   "fast": null,
+   "wall": 1.872282608695652,
+   "cycles": null,
+   "instructions": null,
+   "identical": true,
+   "profile": "x86_64/jvm-profile.html",
+   "proteome": "UP000005640_9606",
+   "jvm_commit": "fd1c6fa",
+   "ref_commit": "",
+   "rounds": {
+    "blast": [
+     3.68
+    ],
+    "jvm": [
+     6.89
+    ]
+   },
+   "counters": {}
+  }
+ ]
+}
