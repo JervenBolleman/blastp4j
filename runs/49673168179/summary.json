@@ -1,0 +1,1306 @@
+{
+ "run_id": "49673168179",
+ "run_url": "https://github.com/JervenBolleman/blastp4j/actions/runs/49673168179",
+ "date": "2026-12-16 00:49 UTC",
+ "event": "schedule",
+ "code": [
+  "`931fad7` (Ungapped extension in blocks of LANES cells, dormant behind a flag [skip ci])"
+ ],
+ "rows": [
+  {
+   "architecture": "aarch64",
+   "cpu": "Neoverse-N2",
+   "cpus": "4",
+   "wide512": false,
+   "blast_wall": 84.3,
+   "jvm_wall": 83.43,
+   "ref_wall": null,
+   "blastfast_wall": 56.35,
+   "fast_wall": 53.3,
+   "fast": 0.9458740017746228,
+   "wall": 0.9896797153024912,
+   "cycles": 0.8961716937354989,
+   "instructions": 1.1609926424741241,
+   "identical": true,
+   "profile": "aarch64/jvm-profile.html",
+   "proteome": "UP000005640_9606",
+   "jvm_commit": "931fad7",
+   "ref_commit": "",
+   "rounds": {
+    "blast": [
+     84.3,
+     84.29,
+     84.25,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     84.48,
+     84.29,
+     84.31,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "jvm": [
+     83.68,
+     81.51,
+     84.59,
+     83.41,
+     83.11,
+     83.69,
+     81.7,
+     81.25,
+     83.38,
+     84.44,
+     83.29,
+     84.43,
+     84.34,
+     83.71,
+     83.45,
+     84.25,
+     81.78,
+     84.9,
+     83.3,
+     81.73,
+     83.72,
+     83.32,
+     81.78,
+     84.54,
+     83.4,
+     83.53,
+     81.91,
+     84.49
+    ],
+    "almost": [
+     80.84,
+     81.31,
+     80.46,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     80.84,
+     81.31,
+     80.22,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "blastfast": [
+     56.22,
+     55.86,
+     55.95,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     56.66,
+     56.48,
+     56.64,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "fast": [
+     52.22,
+     52.84,
+     53.3,
+     52.55,
+     52.78,
+     53.01,
+     53.01,
+     53.56,
+     52.88,
+     53.29,
+     53.42,
+     53.06,
+     52.95,
+     52.64,
+     53.55,
+     52.67,
+     53.97,
+     54.29,
+     53.61,
+     53.34,
+     53.55,
+     53.53,
+     53.83,
+     53.14,
+     54.54,
+     54.26,
+     53.59,
+     52.43
+    ],
+    "almostfast": [
+     50.89,
+     51.33,
+     51.22,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     51.56,
+     50.99,
+     50.79,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   "counters": {
+    "blast": {
+     "instructions": [
+      2807.1,
+      2806.2
+     ],
+     "cycles": [
+      1120.0,
+      1121.2
+     ],
+     "branches": [
+      502.9,
+      502.9
+     ],
+     "branch-misses": [
+      25.2,
+      25.2
+     ],
+     "stall_frontend": [
+      139.7,
+      139.7
+     ],
+     "stall_backend": [
+      173.7,
+      174.8
+     ],
+     "l1d_cache_refill": [
+      4.8,
+      4.8
+     ],
+     "l1d_cache": [
+      764.3,
+      764.2
+     ]
+    },
+    "jvm": {
+     "instructions": [
+      3263.8,
+      3253.2
+     ],
+     "cycles": [
+      1007.2,
+      1001.3
+     ],
+     "branches": [
+      352.5,
+      352.0
+     ],
+     "branch-misses": [
+      10.9,
+      10.9
+     ],
+     "stall_frontend": [
+      55.8,
+      55.7
+     ],
+     "stall_backend": [
+      173.7,
+      165.3
+     ],
+     "l1d_cache_refill": [
+      2.6,
+      2.6
+     ],
+     "l1d_cache": [
+      825.6,
+      824.4
+     ]
+    },
+    "almost": {
+     "instructions": [
+      3128.6,
+      3010.6
+     ],
+     "cycles": [
+      958.4,
+      934.7
+     ],
+     "branches": [
+      338.4,
+      340.8
+     ],
+     "branch-misses": [
+      10.2,
+      10.3
+     ],
+     "stall_frontend": [
+      53.3,
+      54.0
+     ],
+     "stall_backend": [
+      165.0,
+      160.8
+     ],
+     "l1d_cache_refill": [
+      2.6,
+      2.6
+     ],
+     "l1d_cache": [
+      769.1,
+      745.3
+     ]
+    },
+    "blastfast": {
+     "instructions": [
+      1839.4,
+      1836.7
+     ],
+     "cycles": [
+      753.1,
+      743.2
+     ],
+     "branches": [
+      348.7,
+      347.9
+     ],
+     "branch-misses": [
+      16.7,
+      16.7
+     ],
+     "stall_frontend": [
+      103.7,
+      102.6
+     ],
+     "stall_backend": [
+      144.3,
+      136.3
+     ],
+     "l1d_cache_refill": [
+      2.9,
+      2.9
+     ],
+     "l1d_cache": [
+      504.5,
+      503.2
+     ]
+    },
+    "fast": {
+     "instructions": [
+      2054.3,
+      2040.6
+     ],
+     "cycles": [
+      664.2,
+      648.4
+     ],
+     "branches": [
+      212.5,
+      211.5
+     ],
+     "branch-misses": [
+      5.6,
+      5.6
+     ],
+     "stall_frontend": [
+      35.4,
+      34.2
+     ],
+     "stall_backend": [
+      156.5,
+      145.1
+     ],
+     "l1d_cache_refill": [
+      3.0,
+      2.9
+     ],
+     "l1d_cache": [
+      529.5,
+      522.4
+     ]
+    },
+    "almostfast": {
+     "instructions": [
+      1912.3,
+      1910.1
+     ],
+     "cycles": [
+      619.9,
+      609.3
+     ],
+     "branches": [
+      199.0,
+      198.1
+     ],
+     "branch-misses": [
+      5.0,
+      5.1
+     ],
+     "stall_frontend": [
+      32.4,
+      32.0
+     ],
+     "stall_backend": [
+      154.2,
+      140.4
+     ],
+     "l1d_cache_refill": [
+      3.2,
+      3.1
+     ],
+     "l1d_cache": [
+      467.3,
+      466.0
+     ]
+    }
+   }
+  },
+  {
+   "architecture": "aarch64",
+   "cpu": "Neoverse-V3",
+   "cpus": "4",
+   "wide512": false,
+   "blast_wall": 77.82,
+   "jvm_wall": 69.78,
+   "ref_wall": null,
+   "blastfast_wall": 50.84,
+   "fast_wall": 42.52,
+   "fast": 0.8363493312352478,
+   "wall": 0.8966846569005398,
+   "cycles": 0.7926319012144097,
+   "instructions": 1.1205949493508347,
+   "identical": true,
+   "profile": "",
+   "proteome": "UP000005640_9606",
+   "jvm_commit": "931fad7",
+   "ref_commit": "",
+   "rounds": {
+    "blast": [
+     77.98,
+     77.82,
+     77.75,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "jvm": [
+     68.6,
+     68.66,
+     69.74,
+     69.85,
+     69.23,
+     71.22,
+     70.76,
+     69.27,
+     69.81,
+     70.87,
+     70.24,
+     68.75,
+     68.8,
+     70.18
+    ],
+    "almost": [
+     68.99,
+     67.78,
+     68.67,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "blastfast": [
+     50.84,
+     51.03,
+     50.73,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "fast": [
+     41.52,
+     42.48,
+     41.16,
+     41.46,
+     42.83,
+     43.23,
+     43.04,
+     42.55,
+     42.66,
+     42.68,
+     42.59,
+     41.45,
+     41.34,
+     42.23
+    ],
+    "almostfast": [
+     41.24,
+     41.28,
+     40.66,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   "counters": {
+    "blast": {
+     "instructions": [
+      2803.6
+     ],
+     "cycles": [
+      979.9
+     ],
+     "branches": [
+      501.7
+     ],
+     "branch-misses": [
+      24.4
+     ],
+     "stall_frontend": [
+      130.2
+     ],
+     "stall_backend": [
+      197.2
+     ],
+     "l1d_cache_refill": [
+      4.7
+     ],
+     "l2d_cache_refill": [
+      0.3
+     ],
+     "ll_cache_miss_rd": [
+      0.0
+     ],
+     "l1d_cache": [
+      783.1
+     ]
+    },
+    "jvm": {
+     "instructions": [
+      3141.7
+     ],
+     "cycles": [
+      776.7
+     ],
+     "branches": [
+      353.6
+     ],
+     "branch-misses": [
+      10.5
+     ],
+     "stall_frontend": [
+      56.5
+     ],
+     "stall_backend": [
+      203.7
+     ],
+     "l1d_cache_refill": [
+      2.6
+     ],
+     "l2d_cache_refill": [
+      0.4
+     ],
+     "ll_cache_miss_rd": [
+      0.1
+     ],
+     "l1d_cache": [
+      841.5
+     ]
+    },
+    "almost": {
+     "instructions": [
+      3014.7
+     ],
+     "cycles": [
+      749.8
+     ],
+     "branches": [
+      342.1
+     ],
+     "branch-misses": [
+      10.0
+     ],
+     "stall_frontend": [
+      53.9
+     ],
+     "stall_backend": [
+      204.8
+     ],
+     "l1d_cache_refill": [
+      2.7
+     ],
+     "l2d_cache_refill": [
+      0.4
+     ],
+     "ll_cache_miss_rd": [
+      0.1
+     ],
+     "l1d_cache": [
+      781.0
+     ]
+    },
+    "blastfast": {
+     "instructions": [
+      1837.3
+     ],
+     "cycles": [
+      642.9
+     ],
+     "branches": [
+      348.0
+     ],
+     "branch-misses": [
+      16.2
+     ],
+     "stall_frontend": [
+      89.2
+     ],
+     "stall_backend": [
+      138.1
+     ],
+     "l1d_cache_refill": [
+      2.7
+     ],
+     "l2d_cache_refill": [
+      1.3
+     ],
+     "ll_cache_miss_rd": [
+      0.3
+     ],
+     "l1d_cache": [
+      499.2
+     ]
+    },
+    "fast": {
+     "instructions": [
+      2046.4
+     ],
+     "cycles": [
+      492.5
+     ],
+     "branches": [
+      212.3
+     ],
+     "branch-misses": [
+      5.4
+     ],
+     "stall_frontend": [
+      30.3
+     ],
+     "stall_backend": [
+      140.2
+     ],
+     "l1d_cache_refill": [
+      2.9
+     ],
+     "l2d_cache_refill": [
+      1.3
+     ],
+     "ll_cache_miss_rd": [
+      0.1
+     ],
+     "l1d_cache": [
+      546.5
+     ]
+    },
+    "almostfast": {
+     "instructions": [
+      1912.4
+     ],
+     "cycles": [
+      466.5
+     ],
+     "branches": [
+      198.8
+     ],
+     "branch-misses": [
+      4.9
+     ],
+     "stall_frontend": [
+      28.3
+     ],
+     "stall_backend": [
+      141.9
+     ],
+     "l1d_cache_refill": [
+      2.9
+     ],
+     "l2d_cache_refill": [
+      1.3
+     ],
+     "ll_cache_miss_rd": [
+      0.1
+     ],
+     "l1d_cache": [
+      484.0
+     ]
+    }
+   }
+  },
+  {
+   "architecture": "x86_64",
+   "cpu": "AMD EPYC 7763 64-Core Processor",
+   "cpus": "4",
+   "wide512": false,
+   "blast_wall": 154.55,
+   "jvm_wall": 121.75,
+   "ref_wall": null,
+   "blastfast_wall": 101.44,
+   "fast_wall": 76.01,
+   "fast": 0.7493099369085174,
+   "wall": 0.7877709479132966,
+   "cycles": null,
+   "instructions": null,
+   "identical": true,
+   "profile": "",
+   "proteome": "UP000005640_9606",
+   "jvm_commit": "931fad7",
+   "ref_commit": "",
+   "rounds": {
+    "blast": [
+     154.94,
+     154.55,
+     154.47,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "jvm": [
+     121.91,
+     121.58,
+     121.92,
+     122.09,
+     122.28,
+     120.03,
+     121.98,
+     121.23,
+     122.8,
+     121.02,
+     122.01,
+     121.35,
+     120.77,
+     120.29
+    ],
+    "almost": [
+     120.69,
+     121.76,
+     117.75,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "blastfast": [
+     101.58,
+     101.38,
+     101.44,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "fast": [
+     76.57,
+     76.33,
+     75.43,
+     75.9,
+     76.07,
+     76.4,
+     76.71,
+     74.97,
+     76.56,
+     75.95,
+     75.75,
+     76.15,
+     75.37,
+     75.85
+    ],
+    "almostfast": [
+     71.08,
+     72.41,
+     72.2,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   "counters": {}
+  },
+  {
+   "architecture": "x86_64",
+   "cpu": "Intel(R) Xeon(R) 6975P-C",
+   "cpus": "4",
+   "wide512": true,
+   "blast_wall": 125.04,
+   "jvm_wall": 75.45,
+   "ref_wall": null,
+   "blastfast_wall": 82.43,
+   "fast_wall": 46.67,
+   "fast": 0.5661773626107,
+   "wall": 0.6034069097888676,
+   "cycles": 0.5344628619387326,
+   "instructions": 0.5817952755905511,
+   "identical": true,
+   "profile": "x86_64/jvm-profile.html",
+   "proteome": "UP000005640_9606",
+   "jvm_commit": "931fad7",
+   "ref_commit": "",
+   "rounds": {
+    "blast": [
+     126.47,
+     125.52,
+     125.35,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     124.74,
+     124.61,
+     124.27,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "jvm": [
+     75.66,
+     74.5,
+     75.33,
+     74.82,
+     75.2,
+     75.45,
+     74.1,
+     74.51,
+     73.78,
+     75.5,
+     75.45,
+     74.39,
+     75.95,
+     75.14,
+     75.83,
+     76.19,
+     76.71,
+     75.54,
+     75.71,
+     76.97,
+     75.99,
+     76.29,
+     75.54,
+     77.74,
+     72.81,
+     73.78,
+     73.3,
+     72.81
+    ],
+    "almost": [
+     70.24,
+     69.62,
+     68.74,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     72.28,
+     71.33,
+     70.73,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "blastfast": [
+     83.37,
+     83.46,
+     82.82,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     82.04,
+     81.38,
+     81.12,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "fast": [
+     46.28,
+     46.58,
+     47.25,
+     46.45,
+     47.08,
+     45.86,
+     45.76,
+     46.07,
+     46.38,
+     47.16,
+     46.07,
+     46.77,
+     46.48,
+     47.5,
+     47.82,
+     47.01,
+     47.01,
+     47.13,
+     47.7,
+     47.23,
+     47.26,
+     47.47,
+     47.1,
+     46.1,
+     45.6,
+     45.81,
+     45.63,
+     45.36
+    ],
+    "almostfast": [
+     42.59,
+     41.48,
+     43.21,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     44.24,
+     43.12,
+     43.46,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   "counters": {
+    "blast": {
+     "instructions": [
+      3176.2,
+      3173.8
+     ],
+     "cycles": [
+      1914.7,
+      1898.1
+     ],
+     "branches": [
+      499.5,
+      498.9
+     ],
+     "branch-misses": [
+      25.6,
+      25.6
+     ],
+     "idq_uops_not_delivered.cycles_0_uops_deliv.core": [
+      102.2,
+      99.8
+     ],
+     "cycle_activity.stalls_total": [
+      665.0,
+      648.2
+     ],
+     "l1d.replacement": [
+      14.9,
+      14.8
+     ],
+     "l2_rqsts.miss": [
+      0.9,
+      0.8
+     ],
+     "mem_inst_retired.all_loads": [
+      691.4,
+      690.6
+     ],
+     "mem_inst_retired.all_stores": [
+      209.8,
+      209.4
+     ]
+    },
+    "jvm": {
+     "instructions": [
+      1847.3,
+      1847.1
+     ],
+     "cycles": [
+      1018.9,
+      1018.9
+     ],
+     "branches": [
+      197.9,
+      195.9
+     ],
+     "branch-misses": [
+      4.8,
+      4.7
+     ],
+     "idq_uops_not_delivered.cycles_0_uops_deliv.core": [
+      62.6,
+      64.0
+     ],
+     "cycle_activity.stalls_total": [
+      240.0,
+      231.6
+     ],
+     "l1d.replacement": [
+      36.5,
+      36.3
+     ],
+     "l2_rqsts.miss": [
+      2.6,
+      2.6
+     ],
+     "mem_inst_retired.all_loads": [
+      467.0,
+      486.0
+     ],
+     "mem_inst_retired.all_stores": [
+      103.5,
+      109.5
+     ]
+    },
+    "almost": {
+     "instructions": [
+      1705.5,
+      1679.3
+     ],
+     "cycles": [
+      946.7,
+      931.2
+     ],
+     "branches": [
+      187.3,
+      189.1
+     ],
+     "branch-misses": [
+      4.5,
+      4.5
+     ],
+     "idq_uops_not_delivered.cycles_0_uops_deliv.core": [
+      58.6,
+      58.5
+     ],
+     "cycle_activity.stalls_total": [
+      231.5,
+      228.5
+     ],
+     "l1d.replacement": [
+      37.0,
+      36.8
+     ],
+     "l2_rqsts.miss": [
+      2.7,
+      2.6
+     ],
+     "mem_inst_retired.all_loads": [
+      443.8,
+      415.8
+     ],
+     "mem_inst_retired.all_stores": [
+      94.5,
+      87.6
+     ]
+    },
+    "blastfast": {
+     "instructions": [
+      1994.3,
+      1995.8
+     ],
+     "cycles": [
+      1258.0,
+      1233.2
+     ],
+     "branches": [
+      342.7,
+      343.0
+     ],
+     "branch-misses": [
+      17.0,
+      17.1
+     ],
+     "idq_uops_not_delivered.cycles_0_uops_deliv.core": [
+      75.0,
+      72.5
+     ],
+     "cycle_activity.stalls_total": [
+      490.0,
+      462.7
+     ],
+     "l1d.replacement": [
+      6.1,
+      6.0
+     ],
+     "l2_rqsts.miss": [
+      1.5,
+      1.7
+     ],
+     "mem_inst_retired.all_loads": [
+      420.5,
+      420.9
+     ],
+     "mem_inst_retired.all_stores": [
+      149.2,
+      149.3
+     ]
+    },
+    "fast": {
+     "instructions": [
+      1021.0,
+      1026.1
+     ],
+     "cycles": [
+      626.2,
+      624.8
+     ],
+     "branches": [
+      105.2,
+      106.8
+     ],
+     "branch-misses": [
+      1.8,
+      1.8
+     ],
+     "idq_uops_not_delivered.cycles_0_uops_deliv.core": [
+      43.7,
+      44.1
+     ],
+     "cycle_activity.stalls_total": [
+      180.3,
+      176.2
+     ],
+     "l1d.replacement": [
+      24.8,
+      25.0
+     ],
+     "l2_rqsts.miss": [
+      3.5,
+      3.5
+     ],
+     "mem_inst_retired.all_loads": [
+      256.4,
+      258.8
+     ],
+     "mem_inst_retired.all_stores": [
+      68.5,
+      69.5
+     ]
+    },
+    "almostfast": {
+     "instructions": [
+      870.1,
+      868.6
+     ],
+     "cycles": [
+      556.4,
+      548.7
+     ],
+     "branches": [
+      99.1,
+      98.6
+     ],
+     "branch-misses": [
+      1.5,
+      1.5
+     ],
+     "idq_uops_not_delivered.cycles_0_uops_deliv.core": [
+      40.7,
+      40.5
+     ],
+     "cycle_activity.stalls_total": [
+      181.6,
+      174.1
+     ],
+     "l1d.replacement": [
+      25.4,
+      25.3
+     ],
+     "l2_rqsts.miss": [
+      3.7,
+      3.5
+     ],
+     "mem_inst_retired.all_loads": [
+      206.6,
+      205.9
+     ],
+     "mem_inst_retired.all_stores": [
+      56.6,
+      56.4
+     ]
+    }
+   }
+  }
+ ]
+}
