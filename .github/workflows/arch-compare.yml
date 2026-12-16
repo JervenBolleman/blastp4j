@@ -256,8 +256,10 @@ jobs:
           # binutils-dev for hsdis; the rest is what the JDK's configure checks for.
           sudo apt-get install -yq binutils-dev autoconf zip unzip file time libasound2-dev libcups2-dev \
             libfontconfig1-dev libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
-          # The blastp built for this CPU links these dynamically, where NCBI's own binary does not.
-          sudo apt-get install -yq libsqlite3-0 liblzo2-2
+          # The blastp built for this CPU links these dynamically, where NCBI's own binary does not. libbz2 and
+          # zlib are on the runner images already, but they are named here so that a thinner image cannot turn
+          # into a tuned binary that exits before it starts.
+          sudo apt-get install -yq libsqlite3-0 liblzo2-2 libbz2-1.0 zlib1g
           sudo apt-get install -yq linux-tools-common "linux-tools-$(uname -r)" || sudo apt-get install -yq linux-tools-generic
           sudo sysctl -w kernel.perf_event_paranoid=1
           perf --version

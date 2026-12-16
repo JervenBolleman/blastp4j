@@ -12,7 +12,10 @@
 #     --model NAME    pretend this is the CPU model, for testing the mapping
 #
 # The binary's sha256 is checked against the one its own provenance.txt recorded at build time, so a truncated
-# download or a replaced asset is caught before anything is timed with it.
+# download or a replaced asset is caught before anything is timed with it, and then it is actually run. The sha256
+# alone is not enough: these link libbz2, libsqlite3, liblzo2 and zlib dynamically, and a host that has the library
+# under another soname -- Fedora's libbz2.so.1 against the libbz2.so.1.0 a Debian build asks for -- loads nothing,
+# exits instantly and would otherwise have been timed as a very fast blastp.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -46,14 +49,22 @@ arch=$(uname -m)
 asset="blastp-$VERSION-$arch-$target.tar.xz"
 DEST="${DEST:-$HOME/.cache/blastp4j-tuned/$VERSION/$target}"
 
-verify() { # the recorded sha256 must be the sha256 of the file beside it
+verify() { # the recorded sha256 must be the sha256 of the file beside it, and the file must then actually run
 	local want
 	want=$(sed -n 's/^binary sha256  *//p' "$1/provenance.txt" | awk '{print $1}')
 	[ -n "$want" ] || { echo "fetch-tuned-blastp: $1/provenance.txt records no sha256" >&2; return 1; }
-	echo "$want  $1/blastp" | sha256sum -c --status
+	echo "$want  $1/blastp" | sha256sum -c --status || return 1
+	"$1/blastp" -version >/dev/null 2>&1
 }
 
-if [ -x "$DEST/blastp" ] && [ -f "$DEST/provenance.txt" ] && verify "$DEST"; then
+runnable_or_why() { # say what is missing, rather than leaving a silent instant exit to be timed as a fast blastp
+	"$1/blastp" -version >/dev/null 2>&1 && return 0
+	echo "fetch-tuned-blastp: $1/blastp does not run here" >&2
+	ldd "$1/blastp" 2>/dev/null | grep -i "not found" >&2 || true
+	return 1
+}
+
+if [ -x "$DEST/blastp" ] && [ -f "$DEST/provenance.txt" ] && verify "$DEST" 2>/dev/null; then
 	echo "$DEST/blastp"
 	exit 0
 fi
@@ -66,5 +77,10 @@ gh release download "$TAG" "$@" --pattern "$asset" --dir "$tmp" ||
 mkdir -p "$DEST"
 tar -C "$DEST" -xJf "$tmp/$asset"
 chmod +x "$DEST/blastp"
-verify "$DEST" || { echo "fetch-tuned-blastp: $DEST/blastp does not match its recorded sha256" >&2; exit 1; }
+echo "$(sed -n 's/^binary sha256  *//p' "$DEST/provenance.txt" | awk '{print $1}')  $DEST/blastp" |
+	sha256sum -c --status ||
+	{ echo "fetch-tuned-blastp: $DEST/blastp does not match its recorded sha256" >&2; exit 1; }
+# A binary that cannot start is not a measurement, so say so and let the caller measure without it rather than
+# record rounds of an immediate failure.
+runnable_or_why "$DEST" || exit 3
 echo "$DEST/blastp"
