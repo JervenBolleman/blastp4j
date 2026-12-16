@@ -14,7 +14,11 @@ branch, where they live as runs/<run_id>/summary.json:
       git show "origin/reports:runs/$r/summary.json" > "/tmp/reports/$r.json"
     done
 
-<num> and <den> name two of: jvm, fast, blast, blastfast, almost, almostfast.
+<num> and <den> name two of: jvm, fast, blast, blastfast, almost, almostfast, tuned, tunedfast.
+tuned and tunedfast are BLAST+ built with -O3 for the runner's own CPU model (.github/scripts/build-tuned-blastp.sh)
+rather than for the baseline NCBI ships, so "jvm tuned" is the comparison that holds the build flags fixed and
+"tuned blast" is what those flags alone are worth. Like the other baselines they run BASE rounds, so the pairing
+arithmetic below needs no change for them.
 Example, blastp4j against the BLAST+ binary NCBI ships:
 
     violin.py /tmp/reports 931fad7 jvm blast \\
@@ -41,7 +45,8 @@ REPORTS, TARGET, NUM, DEN, TITLE, OUT = sys.argv[1:7]
 BASE, CODE = 3, 14
 LONG = {"jvm": "blastp4j", "blast": "BLAST+ blastp", "almost": "almostblastp",
         "fast": "fastblastp", "blastfast": "BLAST+ blastp -task blastp-fast",
-        "almostfast": "almostfastblastp"}
+        "almostfast": "almostfastblastp", "tuned": "BLAST+ blastp built for this CPU",
+        "tunedfast": "BLAST+ blastp -task blastp-fast built for this CPU"}
 
 def commit_of(row, s):
     c = row.get("jvm_commit") or ""

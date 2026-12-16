@@ -349,7 +349,7 @@ for want in "${WANTED[@]}"; do
 	if [ "$flag" = -march ]; then tflags="$tflags -mtune=$built_as"; fi
 
 	if [ "$built_as" != "$want" ]; then
-		echo "== stage 2: $want  ($tflags)  -- $(${CXX:-g++} -dumpversion) does not know $want, built as $built_as"
+		echo "== stage 2: $want  ($tflags)  -- gcc $(${CXX:-g++} -dumpversion) does not know $want, built as $built_as"
 	else
 		echo "== stage 2: $want  ($tflags)"
 	fi

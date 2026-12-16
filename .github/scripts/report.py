@@ -15,10 +15,11 @@ OUT_DIR/<architecture>/<system>-profile.html. The Markdown is the small subset t
 
 "index" writes SITE_DIR/index.html: every run in SITE_DIR/runs/*/summary.json, newest first, above them violin
 plots of the full search's rounds per measured commit (drawn in the browser with Plotly.js; only the newest commit is
-open), and above those one chart of all the runs over the commits they measured, six lines: each of blastp4j,
-almostblastp and fastblastp over the BLAST+ task it must match, on each architecture; a button puts it back over the
-runs' dates. The rounds come from summary.json, or, for runs from before they were kept there, from the run's
-index.html.
+open), and above those one chart of all the runs over the commits they measured: each of blastp4j, almostblastp and
+fastblastp over the BLAST+ task it must match, plus blastp4j over the BLAST+ built for the runner's own CPU, on each
+architecture; a button puts it back over the runs' dates. That last line starts where the tuned binaries do and is
+empty before them, which is the point of keeping it separate: the other lines compare against what NCBI ships.
+The rounds come from summary.json, or, for runs from before they were kept there, from the run's index.html.
 
 Settings (environment, for "index"): HISTORY, a file of main's first-parent commits, oldest first, one full hash a
 line, which orders the commits on the chart and in the sections; without it they go by the dates of their runs.
@@ -326,6 +327,12 @@ def run(out, jobs):
             "blast_wall": wall.get("blast"), "jvm_wall": wall.get("jvm"), "ref_wall": wall.get("ref"),
             "blastfast_wall": wall.get("blastfast"), "fast_wall": wall.get("fast"),
             "fast": ratio(wall.get("fast"), wall.get("blastfast")),
+            "tuned_wall": wall.get("tuned"), "tunedfast_wall": wall.get("tunedfast"),
+            # Two different questions. "tuned" is blastp4j against a BLAST+ built for this very CPU, which is the
+            # honest language-against-language number; "tuning" is what the build flags alone bought BLAST+, which
+            # is how much of the headline margin was never about the code at all.
+            "tuned": ratio(wall.get("jvm"), wall.get("tuned")),
+            "tuning": ratio(wall.get("tuned"), wall.get("blast")),
             "wall": ratio(wall.get("jvm"), wall.get("blast")),
             "cycles": ratio(jvm.get("cycles"), blast.get("cycles")),
             "instructions": ratio(jvm.get("instructions"), blast.get("instructions")),
@@ -343,6 +350,9 @@ def run(out, jobs):
             f"<td class=num>{row['blast_wall'] or '–'}</td><td class=num>{row['jvm_wall'] or '–'}</td>"
             f"<td class=num><b>{times(row['wall'])}</b></td>"
             f"<td class=num>{times(row['cycles'])}</td><td class=num>{times(row['instructions'])}</td>"
+            + (f"<!--tuned--><td class=num>{row['tuned_wall'] or '–'}</td>"
+               f"<td class=num>{times(row['tuning'])}</td>"
+               f"<td class=num><b>{times(row['tuned'])}</b></td><!--/tuned-->")
             + (f"<td class=num>{row['ref_wall'] or '–'}</td>" if "ref" in wall else "")
             + (f"<td class=num>{row['blastfast_wall'] or '–'}</td><td class=num>{row['fast_wall'] or '–'}</td>"
                f"<td class=num><b>{times(row['fast'])}</b></td>" if "fast" in wall else "")
@@ -360,6 +370,12 @@ def run(out, jobs):
             + "</section>")
     has_ref = any(r["ref_wall"] is not None for r in rows)
     has_fast = any(r["fast_wall"] is not None for r in rows)
+    has_tuned = any(r["tuned_wall"] is not None for r in rows)
+    # Whether a job gets a tuned blastp depends on the CPU model it drew, so within one run some rows can have it
+    # and others not. The header is one decision for the whole table, so the cells must be there in every row or in
+    # none: they are written unconditionally above, and dropped here when nothing in the run measured one.
+    if not has_tuned:
+        summary = [re.sub(r"<!--tuned-->.*?<!--/tuned-->", "", t) for t in summary]
     code = sorted(c for c in commits if c)
     date = os.environ.get("RUN_DATE") or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     body = f"""<p class="muted"><a href="../../">All runs</a></p>
@@ -369,11 +385,15 @@ Hosted runners are virtual machines and differ from run to run: compare the rati
 <div class="scroll"><table>
 <thead><tr><th>architecture</th><th>CPU model</th><th class=num>CPUs</th><th class=num>BLAST+ wall s</th>
 <th class=num>blastp4j wall s</th><th class=num>wall</th><th class=num>cycles</th><th class=num>instructions</th>
-{'<th class=num>reference wall s</th>' if has_ref else ''}{'<th class=num>BLAST+ blastp-fast wall s</th><th class=num>fastblastp wall s</th><th class=num>fast wall</th>' if has_fast else ''}<th>output</th><th></th></tr></thead>
+{'<th class=num>BLAST+ tuned wall s</th><th class=num>tuned</th><th class=num>wall vs tuned</th>' if has_tuned else ''}{'<th class=num>reference wall s</th>' if has_ref else ''}{'<th class=num>BLAST+ blastp-fast wall s</th><th class=num>fastblastp wall s</th><th class=num>fast wall</th>' if has_fast else ''}<th>output</th><th></th></tr></thead>
 <tbody>{''.join(summary)}</tbody>
 </table></div>
 <p class="muted">Wall times are medians of the full-search rounds; the ratios are blastp4j over BLAST+, and fastblastp
-over BLAST+ with <code>-task blastp-fast</code>. Each output is compared with BLAST+'s for its task.</p>
+over BLAST+ with <code>-task blastp-fast</code>. Each output is compared with BLAST+'s for its task.{'''
+<b>BLAST+ tuned</b> is the same source built with <code>-O3</code> for this runner's exact CPU model instead of the
+generic x86-64 or Armv8-A baseline NCBI ships, so <b>tuned</b> is what the build flags alone buy BLAST+ and
+<b>wall vs tuned</b> is blastp4j against a BLAST+ that sees the same silicon the JIT does. The second is the
+comparison to quote.''' if has_tuned else ''}</p>
 {''.join(sections)}"""
     write(os.path.join(out, "index.html"), page("blastp4j vs BLAST+, " + date, body))
     write(os.path.join(out, "summary.json"), json.dumps(
@@ -489,8 +509,8 @@ def per_commit(site, runs, order=None):
                        # "zen5" is what summaries written before 2026-11-27 call it.
                        "wide512": bool(r.get("wide512", r.get("zen5", wide512(r.get("cpu", ""))))),
                        "workload": workload(s.get("date", ""), r.get("proteome", ""))}
-                job.update({k: rounds[k] for k in ("blast", "jvm", "ref", "almost", "blastfast", "fast", "fastref",
-                                                   "almostfast") if k in rounds})
+                job.update({k: rounds[k] for k in ("blast", "tuned", "jvm", "ref", "almost", "blastfast",
+                                                   "tunedfast", "fast", "fastref", "almostfast") if k in rounds})
                 g["jobs"].append(job)
     # A commit's place on the axis. One measured off main -- a dispatch of a branch -- has none, so it goes where its
     # first run puts it, just after the last commit whose own first run came before that: close to the work it was cut
@@ -519,13 +539,17 @@ PLOT_SCRIPT = """
   const data = JSON.parse(document.getElementById("perf-data").textContent);
   const NAMES = {blast: "BLAST+", ref: "reference", jvm: "blastp4j", almost: "almostblastp",
     blastfast: "BLAST+ blastp-fast", fast: "fastblastp", fastref: "reference fastblastp",
-    almostfast: "almostfastblastp"};
+    almostfast: "almostfastblastp", tuned: "BLAST+ tuned", tunedfast: "BLAST+ blastp-fast tuned"};
   // Numerator, denominator, title.
   const METRICS = [
-    ["jvm", "blast", "blastp4j / BLAST+, wall time per round"],
+    ["jvm", "blast", "blastp4j / BLAST+ as shipped, wall time per round"],
+    ["jvm", "tuned", "blastp4j / BLAST+ built for this CPU, wall time per round"],
+    ["tuned", "blast", "BLAST+ built for this CPU / BLAST+ as shipped, wall time per round"],
     ["jvm", "ref", "blastp4j / reference commit, wall time per round"],
     ["almost", "blast", "almostblastp / BLAST+, wall time per round"],
     ["fast", "blastfast", "fastblastp / BLAST+ blastp-fast, wall time per round"],
+    ["fast", "tunedfast", "fastblastp / BLAST+ blastp-fast built for this CPU, wall time per round"],
+    ["tunedfast", "blastfast", "BLAST+ blastp-fast built for this CPU / as shipped, wall time per round"],
     ["fast", "fastref", "fastblastp / reference commit's, wall time per round"],
     ["almostfast", "blastfast", "almostfastblastp / BLAST+ blastp-fast, wall time per round"],
     ["almostfast", "fast", "almostfastblastp / fastblastp, wall time per round"],
@@ -649,11 +673,13 @@ HISTORY_SCRIPT = """
   const box = document.getElementById("hide-reverted");
   let data = ALL, N = ALL.length;
   const NAMES = {blast: "BLAST+", jvm: "blastp4j", almost: "almostblastp",
-    blastfast: "BLAST+ blastp-fast", fast: "fastblastp", almostfast: "almostfastblastp"};
-  // Each program over the BLAST+ task whose output it must match, and the dash that tells the three apart within one
-  // architecture's color.
-  const SERIES = [["jvm", "blast", "solid"], ["almost", "blast", "dash"], ["fast", "blastfast", "dot"],
-    ["almostfast", "blastfast", "dashdot"]];
+    blastfast: "BLAST+ blastp-fast", fast: "fastblastp", almostfast: "almostfastblastp",
+    tuned: "BLAST+ tuned", tunedfast: "BLAST+ blastp-fast tuned"};
+  // Each program over the BLAST+ task whose output it must match, and the dash that tells them apart within one
+  // architecture's color. blastp4j appears twice: over the BLAST+ NCBI ships, which is the series with history, and
+  // over the BLAST+ built for the runner's own CPU, which only has points once those binaries existed.
+  const SERIES = [["jvm", "blast", "solid"], ["jvm", "tuned", "longdash"], ["almost", "blast", "dash"],
+    ["fast", "blastfast", "dot"], ["almostfast", "blastfast", "dashdot"]];
   // x86-64 with 512-bit vectors is its own series: bin/jvm.options builds different code for it, so its points are
   // not measurements of the same program as the other x86-64 runners' and a line through both would join two things.
   const ARCH = {aarch64: "--arm", x86_64: "--x86", "x86_64 \u00b7 AVX-512": "--x86w"};

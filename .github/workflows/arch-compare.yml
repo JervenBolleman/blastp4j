@@ -256,6 +256,8 @@ jobs:
           # binutils-dev for hsdis; the rest is what the JDK's configure checks for.
           sudo apt-get install -yq binutils-dev autoconf zip unzip file time libasound2-dev libcups2-dev \
             libfontconfig1-dev libx11-dev libxext-dev libxrender-dev libxrandr-dev libxtst-dev libxt-dev
+          # The blastp built for this CPU links these dynamically, where NCBI's own binary does not.
+          sudo apt-get install -yq libsqlite3-0 liblzo2-2
           sudo apt-get install -yq linux-tools-common "linux-tools-$(uname -r)" || sudo apt-get install -yq linux-tools-generic
           sudo sysctl -w kernel.perf_event_paranoid=1
           perf --version
@@ -342,6 +344,26 @@ jobs:
           mv "ncbi-blast-$BLAST_VERSION+" ncbi-blast
       - name: Add BLAST+ to the path
         run: echo "$PWD/ncbi-blast/bin" >>"$GITHUB_PATH"
+
+      # The same BLAST+ source, built with -O3 for this runner's own CPU model instead of the baseline x86-64 or
+      # Armv8-A binary NCBI ships. The JVM compiles for the machine it lands on; without this the comparison
+      # measures the build flags as much as the language. Nothing here is fatal: a commit from before the script
+      # existed, or a runner model the target table has never seen, simply gets measured without it (exit 3).
+      - name: BLAST+ built for this CPU
+        working-directory: blastp4j
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -x .github/scripts/fetch-tuned-blastp.sh ]; then
+            echo "this commit has no fetch-tuned-blastp.sh; measuring without the tuned system"
+            exit 0
+          fi
+          if p=$(.github/scripts/fetch-tuned-blastp.sh --version "$BLAST_VERSION"); then
+            echo "TUNED_BLASTP=$p" >>"$GITHUB_ENV"
+            sed -n 's/^\(target\|built as\|added flags\|compiler\|binary sha256\)  */\1: /p' \
+              "$(dirname "$p")/provenance.txt"
+            "$p" -version
+          fi
 
       - name: Cache async-profiler
         id: profiler
@@ -457,6 +479,14 @@ jobs:
             if [ "$ALMOSTFASTBLASTP" = true ] && [[ " ${systems[*]} " == *" fast "* ]] && accepts almostfast \
                 && unzip -l target/blastp4j-*[0-9T].jar 2>/dev/null | grep -q 'cli/AlmostFastBlastp.class'; then
               systems+=(almostfast)
+            fi
+            # BLAST+ built for this very CPU, where the release had one for this runner's model. It is a baseline,
+            # so it runs BASELINE_ROUNDS like blast, and its output must match blast's byte for byte.
+            if [ -n "${TUNED_BLASTP:-}" ] && accepts tuned; then
+              systems+=(tuned)
+              if [[ " ${systems[*]} " == *" blastfast "* ]] && accepts tunedfast; then
+                systems+=(tunedfast)
+              fi
             fi
             if [ -d ../reference ]; then
               systems+=(ref)
