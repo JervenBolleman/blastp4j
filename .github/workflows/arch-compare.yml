@@ -10,7 +10,7 @@
 # paired measurement of a cell resolves about 1.8% at two standard deviations, which is the size of the differences
 # this repository looks for, so a verdict needs the rounds of several jobs and not of one (docs/measurement-power.md).
 # Steps 1 and 2 and the profile and machine-code passes of step 3 run on the first repeat alone (and on any job whose
-# CPU model matches the diagnostics_cpu input, for a model that never lands on repeat 1), and not at all when
+# CPU model matches diagnostics_cpu, a Neoverse-V3 by default, for a model that never lands on repeat 1), and not when
 # DIAGNOSTICS is false: each of them runs every system a whole search again, so together they cost about as much as
 # all the timing rounds, and they are for understanding a result rather than for reaching one. The perf stat pass of
 # step 3 runs in every repeat (COUNTERS), because its counts are numbers to compare and one job's are a single
@@ -81,8 +81,8 @@ on:
         description: "Also run perf stat, the profiler and the machine-code pass, and the spills and benchmark steps (the first repeat only): true or false"
         default: "true"
       diagnostics_cpu:
-        description: "Also run the diagnostic passes on any job whose CPU model matches this grep -E pattern, not just the first repeat (e.g. Neoverse-V3); empty for the first repeat alone"
-        default: ""
+        description: "Also run the diagnostic passes on any job whose CPU model matches this grep -E pattern, not just the first repeat; a pattern that matches nothing (none) leaves them to the first repeat alone"
+        default: "Neoverse-V3"
       variants:
         description: "Benchmark variants, label=JVM options after bin/jvm.options, separated by ;"
         default: "launcher=;oops-on=-XX:+UseCompressedOops;oops-off=-XX:-UseCompressedOops"
@@ -127,7 +127,7 @@ env:
   BENCH_ROUNDS: ${{ inputs.bench_rounds || '1' }}
   BENCHMARK: ${{ inputs.benchmark || '.' }}
   BENCH_ARGS: ${{ inputs.bench_args }}
-  DIAGNOSTICS_CPU: ${{ inputs.diagnostics_cpu }}
+  DIAGNOSTICS_CPU: ${{ inputs.diagnostics_cpu || 'Neoverse-V3' }}
   ALMOSTBLASTP: ${{ inputs.almostblastp || 'true' }}
   FASTBLASTP: ${{ inputs.fastblastp || 'true' }}
   ALMOSTFASTBLASTP: ${{ inputs.almostfastblastp || 'true' }}
@@ -310,8 +310,10 @@ jobs:
       # never lands on repeat 1 is never profiled: on three runs running the AArch64 repeat 1 drew a Neoverse-N2,
       # and the Neoverse-V3 rows have no flame graph, no machine code and no spill counts at all. This turns them
       # on for whichever job drew the model named, *in addition to* the first repeat, so a run whose runners never
-      # offer that model still gets its usual one job's worth of diagnostics. Two jobs then pay for the passes,
-      # which is why it is an input and not the default.
+      # offer that model still gets its usual one job's worth of diagnostics. It defaults to the Neoverse-V3 because
+      # about one run in three draws one and the scheduled runs are the way to catch it; the second job's passes cost
+      # wall-clock rather than money, the AArch64 runners being free to a public repository. The schedule passes no
+      # inputs at all, so that default lives in the DIAGNOSTICS_CPU expression and not in the input's default:.
       - name: Diagnostics for this CPU model
         if: env.DIAGNOSTICS != 'true' && env.DIAGNOSTICS_CPU != '' && inputs.diagnostics != 'false'
         run: |
